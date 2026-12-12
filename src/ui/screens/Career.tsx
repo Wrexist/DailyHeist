@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../../store';
-import { UPGRADES, priceOf, repLevel, slots, type Purchase } from '../../game/career';
+import { KIND_NAME, UPGRADES, offerKind, priceOf, repLevel, skillName, slots, type Offer, type Purchase } from '../../game/career';
 import { GEAR, GEAR_TEXT, stat } from '../../game/gear';
 import type { GearId, Tier } from '../../game/types';
-import { contractLevel } from '../../game/level';
+import { adaptiveLevel } from '../../game/level';
 import { initialState, maxTake } from '../../game/sim';
 import { fmtK, fmtMoney } from '../../game/daily';
 import { Board, BoardStage } from '../components/Board';
@@ -21,7 +21,10 @@ export function CashChip({ big }: { big?: boolean }) {
 function RepCard() {
   const rep = useStore((s) => s.career.rep);
   const done = useStore((s) => s.career.done);
+  const skill = useStore((s) => s.career.skill);
+  const trend = useStore((s) => s.career.trend);
   const r = repLevel(rep);
+  const last = trend[trend.length - 1] ?? 0;
   return (
     <TiltCard className="repcard rise" style={st(1)} max={6}>
       <div className="repcard__top">
@@ -33,12 +36,22 @@ function RepCard() {
         </div>
       </div>
       <div className="bar"><i style={{ ['--w' as string]: `${Math.round(r.progress * 100)}%` }} /></div>
+      <div className="skillrow">
+        <div className="skillrow__meter" aria-label={`Skill ${skill.toFixed(1)} of 10`}>{Array.from({ length: 10 }, (_, k) => <i key={k} className={k < Math.floor(skill) ? 'on' : k < skill ? 'half' : ''} />)}</div>
+        <span className="small"><b>{skillName(skill)}</b>{last > 0 ? <em className="up"> ▲</em> : last < 0 ? <em className="down"> ▼</em> : null}</span>
+      </div>
+      <p className="muted small skillrow__note">Jobs adapt to how you play. Ace them and they get harder. Struggle and the next ones ease off.</p>
     </TiltCard>
   );
 }
 
-function ContractCard({ n, tier, i }: { n: number; tier: Tier; i: number }) {
-  const level = useMemo(() => contractLevel(n, tier), [n, tier]);
+function ContractCard({ o, i }: { o: Offer; i: number }) {
+  const career = useStore((s) => s.career);
+  const { n, d } = o;
+  const level = useMemo(() => adaptiveLevel(n, d), [n, d]);
+  const kind = offerKind(career, o);
+  const tier = level.tier;
+  const fails = career.fails[n] ?? 0;
   const state0 = useMemo(() => initialState(level, []), [level]);
   const go = useStore((s) => s.go);
   const open = useStore((s) => s.openContract);
@@ -46,9 +59,12 @@ function ContractCard({ n, tier, i }: { n: number; tier: Tier; i: number }) {
     <TiltCard className={`contract rise tier-${tier}`} style={st(i + 2)} onClick={() => { haptic(10); open(level.dateKey); go('briefing'); }} max={8}>
       <div className="contract__map"><BoardStage mode="mini"><Board level={level} crew={[]} state={state0} mode="mini" showPatrols={false} /></BoardStage></div>
       <div className="contract__body">
-        <span className={`badge ${tier === 3 ? 'badge--big' : tier === 1 ? 'badge--easy' : ''}`}>{tier === 3 ? 'Big score' : tier === 2 ? 'Standard' : 'Easy'}</span>
+        <span className="contract__tags">
+          <span className={`badge ${kind === 'stretch' ? 'badge--big' : kind === 'warmup' ? 'badge--easy' : ''}`}>{KIND_NAME[kind]}</span>
+          <span className="dpips" aria-label={`Difficulty ${d} of 10`}>{Array.from({ length: 10 }, (_, k) => <i key={k} className={k <= d - 1 ? 'on' : ''} />)}</span>
+        </span>
         <b>{level.name}</b>
-        <span className="muted small">{level.district} · {level.turns} turns</span>
+        <span className="muted small">{level.guards.length} guard{level.guards.length > 1 ? 's' : ''} · {level.cameras.length} cam{level.cameras.length === 1 ? '' : 's'}{level.lasers.length ? ` · ${level.lasers.length} laser` : ''} · {level.turns} turns{fails ? ' · 1 try left' : ''}</span>
         <span className="contract__pay mono">{fmtK(maxTake(level))}</span>
       </div>
     </TiltCard>
@@ -71,7 +87,7 @@ export function CareerHome() {
       </header>
       <RepCard />
       <h3 className="section-title rise" style={st(2)}>Contracts</h3>
-      <div className="contracts">{career.offers.map((o, i) => <ContractCard key={o.n} n={o.n} tier={o.tier} i={i} />)}</div>
+      <div className="contracts">{career.offers.map((o, i) => <ContractCard key={o.n} o={o} i={i} />)}</div>
       <TiltCard className="marketcta rise" style={st(6)} onClick={() => { haptic(10); go('market'); }} max={6}>
         <div className="marketcta__icons">{GEAR.slice(0, 4).map((g) => <img key={g.id} src={GEAR_ICON[g.id]} alt="" />)}</div>
         <div><b>Black market</b><p className="muted small">Buy gear and upgrade it to Mk III. {Object.keys(career.gear).length}/{GEAR.length} owned.</p></div>

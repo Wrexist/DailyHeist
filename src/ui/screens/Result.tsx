@@ -12,7 +12,7 @@ import { headline, shareRun } from '../../share';
 import { MEDAL_HINT, MEDAL_NAME, headline as newsFor, medalFor } from '../../game/medal';
 import { Ico } from '../components/Sprites';
 import { TiltCard } from '../components/Chrome';
-import { repLevel } from '../../game/career';
+import { repLevel, skillName } from '../../game/career';
 import { PROP } from '../assets';
 
 export function Result() {
@@ -82,6 +82,15 @@ export function Result() {
           </div>
           <span className="chev">›</span>
         </TiltCard>
+      )}
+
+      {settle && Math.round(settle.skillTo * 10) !== Math.round(settle.skillFrom * 10) && (
+        <div className={`adapt rise ${settle.skillTo > settle.skillFrom ? 'adapt--up' : 'adapt--down'}`} style={st(5)}>
+          <span className="adapt__arrow">{settle.skillTo > settle.skillFrom ? '▲' : '▼'}</span>
+          <span>{settle.skillTo > settle.skillFrom
+            ? Math.floor(settle.skillTo) > Math.floor(settle.skillFrom) ? `You're now ${skillName(settle.skillTo).toLowerCase()}. New jobs get harder and pay more.` : 'Nice. Your next jobs get a little tougher.'
+            : 'Tough one. Your next jobs ease off a little.'}</span>
+        </div>
       )}
 
       {ok && (

@@ -823,3 +823,26 @@ h1, h2, h3, p { margin: 0; }
 .coach__next { padding: 10px 22px; border-radius: 999px; background: var(--pink); color: #1a0710; font-weight: 700; transition: transform .35s var(--spring); }
 .coach__next:active { transform: scale(.93); }
 @media (prefers-reduced-motion: reduce) { .nextstep__in, .gfocus__line, .gfocus__pip, .coach__card { animation: none; } }
+
+/* ───────── v0.6: adaptive jobs ───────── */
+.skillrow { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.skillrow__meter { display: flex; gap: 3px; flex: none; }
+.skillrow__meter i { width: 12px; height: 6px; border-radius: 3px; background: #2c3040; transition: background .5s; }
+.skillrow__meter i.on { background: var(--pink); box-shadow: 0 0 6px rgba(255,77,126,.6); }
+.skillrow__meter i.half { background: linear-gradient(90deg, var(--pink) 50%, #2c3040 50%); }
+.skillrow em { font-style: normal; font-size: 11px; }
+.skillrow em.up { color: #7fe0a8; } .skillrow em.down { color: #F5B54A; }
+.skillrow__note { margin: 6px 0 0; }
+.contract__tags { display: flex; align-items: center; gap: 8px; }
+.dpips { display: inline-flex; gap: 2px; }
+.dpips i { width: 4px; height: 10px; border-radius: 2px; background: #2c3040; }
+.dpips i.on { background: var(--pink); }
+.warmup { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r); cursor: pointer;
+  background: radial-gradient(120% 160% at 0% 0%, rgba(120,210,160,.18), transparent 60%), linear-gradient(180deg, #17201b, #111613); border: 1px solid rgba(120,210,160,.35); box-shadow: var(--shadow-card); }
+.warmup__body { flex: 1; } .warmup__body b { font-size: 19px; }
+.warmup__badge { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-family: var(--mono); font-weight: 800; font-size: 22px; color: #0b1a10;
+  background: linear-gradient(160deg, #b9f5d2, #4fd08c); box-shadow: 0 10px 20px -8px rgba(79,208,140,.8), 0 2px 0 rgba(255,255,255,.5) inset; transform: rotate(-6deg); }
+.adapt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; font-size: 15px; border: 1px solid var(--line); background: var(--s1); }
+.adapt__arrow { width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center; font-size: 12px; }
+.adapt--up .adapt__arrow { background: rgba(79,208,140,.15); color: #7fe0a8; }
+.adapt--down .adapt__arrow { background: rgba(245,181,74,.15); color: #F5B54A; }

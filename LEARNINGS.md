@@ -18,3 +18,8 @@
 - Targets are computed from the state before the gear turn (guards stand where they were before stepping). That is the frame at the crew member's plan length.
 - Contract levels use the key `contract-N-tT` everywhere (level.dateKey, store.contract, draft key `c:` prefix), so useLevel can rebuild them from the key alone.
 - Leaving to a main tab clears `contract` in `go()`, so Home never shows a contract level by mistake.
+
+## Dec 12 2026 (v0.6)
+- Adaptive difficulty only touches career jobs. The daily is the shared puzzle, so it stays the same for everyone; a player's daily result still nudges their rating (half weight).
+- The generator's spec path is opt-in: with no spec it makes exactly the same rng calls as before. `past dailies are pinned` proves it with hashes of 4 dates.
+- Offer difficulties centre on round(skill) clamped to 1..9 so there are always three distinct steps.

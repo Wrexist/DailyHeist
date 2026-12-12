@@ -26,6 +26,13 @@
 ## Done (v0.5 "Read the guards", Dec 12 2026)
 - Guard next-step arrows, tap-a-guard route with turn numbers, first-time plan coach. 25 tests passing; Playwright pass clean.
 
+## Done (v0.6 "Adaptive jobs", Dec 12 2026, Isac's request)
+- Difficulty ladder 0 to 10 in the generator (`Spec`, `specFor`, `adaptiveLevel`): guards, cameras, sweep chance, lasers, spare turns and bag value per step. Step 0 is one guard, no cameras, 5 spare turns.
+- Skill rating in the career (`nextSkill`): gold with turns to spare lifts it most, busts drop it, harder jobs move it more. Dailies count half. Offers are always warm-up / your level / stretch around the rating, and a job failed twice is swapped out.
+- New players see a warm-up job card on Home. Safehouse shows the skill meter and trend; results say whether the next jobs get harder or easier.
+- Dailies stay the same for everyone (weekday tiers). A pinned test checks 4 past dates never change. Old saves migrate (rating starts from contracts done).
+- 31 tests passing; Playwright run covers migration, the warm-up job and the new offers.
+
 ## Needs Isac
 - Nothing right now. Repo is Wrexist/dailyheist; the daily scheduled run starts 2026-12-13 at 03:23 Stockholm on Sonnet 5.5.
 

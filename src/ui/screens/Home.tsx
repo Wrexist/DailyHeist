@@ -5,7 +5,7 @@ import { initialState, maxTake } from '../../game/sim';
 import { Board, BoardStage } from '../components/Board';
 import { Btn, TabBar, TiltCard } from '../components/Chrome';
 import { IconBars, IconFlame, IconLoot, IconMoves } from '../components/Icons';
-import { st, useNow } from '../motion';
+import { haptic, st, useNow } from '../motion';
 import { Ico } from '../components/Sprites';
 import { useDraft, useLevel } from '../useGame';
 import { CashChip } from './Career';
@@ -14,6 +14,7 @@ export function Home() {
   const k = todayKey();
   const level = useLevel(k);
   const history = useStore((s) => s.history);
+  const career = useStore((s) => s.career);
   const go = useStore((s) => s.go);
   const openDay = useStore((s) => s.openDay);
   const showRun = useStore((s) => s.showRun);
@@ -31,6 +32,8 @@ export function Home() {
     else go(draft.crew.length ? 'plan' : 'briefing');
   };
 
+  const fresh = Object.keys(history).length === 0 && career.done === 0;
+  const warm = [...career.offers].sort((a, b) => a.d - b.d)[0];
   return (
     <div className="screen home has-tabs">
       <header className="home__head rise" style={st(0)}>
@@ -43,6 +46,18 @@ export function Home() {
           <button onClick={() => go('career')} aria-label="Open the safehouse"><CashChip /></button>
         </div>
       </header>
+
+      {fresh && warm && (
+        <TiltCard className="warmup rise" style={st(1)} max={6} onClick={() => { haptic(10); useStore.getState().openContract(`contract-${warm.n}-d${warm.d}`); go('briefing'); }}>
+          <div className="warmup__badge">1</div>
+          <div className="warmup__body">
+            <p className="eyebrow">NEW HERE?</p>
+            <b>Start with a warm-up job</b>
+            <p className="muted small">One guard, plenty of time. Jobs get harder as you get better.</p>
+          </div>
+          <span className="chev">›</span>
+        </TiltCard>
+      )}
 
       <TiltCard className="casefile rise" style={st(1)} max={6}>
         <div className="casefile__diorama">

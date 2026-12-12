@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CrewId, GearId, Kit, Outcome, SimResult } from './game/types';
-import { buy as buyItem, newCareer, settleContract, settleDaily, toggleLoadout as toggleKit, type Career, type Purchase } from './game/career';
+import { DAILY_D, buy as buyItem, newCareer, refillOffers, settleContract, settleDaily, toggleLoadout as toggleKit, type Career, type Purchase, type RunGrade } from './game/career';
+import { tierFor } from './game/level';
 import type { Plans } from './game/sim';
 import { dateKeyOf, parseKey, todayKey } from './game/daily';
 
@@ -24,7 +25,19 @@ export interface RunRecord {
   extra?: number;
 }
 
-export interface Settle { paid: number; repGain: number; levelUp: boolean; mode: 'daily' | 'career' }
+export interface Settle { paid: number; repGain: number; levelUp: boolean; mode: 'daily' | 'career'; skillFrom: number; skillTo: number }
+
+export function gradeOf(r: RunRecord): RunGrade {
+  if (r.outcome === 'busted') return 'busted';
+  return r.medal ?? 'empty';
+}
+
+/** Difficulty of a contract key: `contract-N-dD`, or old `contract-N-tT` saves. */
+export function contractD(key: string): number {
+  const m = /^contract-\d+-([dt])(\d+)$/.exec(key);
+  if (!m) return 0;
+  return m[1] === 'd' ? Number(m[2]) : DAILY_D[Number(m[2]) as 1 | 2 | 3];
+}
 
 export type Screen = 'welcome' | 'howto' | 'home' | 'briefing' | 'crew' | 'plan' | 'replay' | 'result' | 'archive' | 'stats' | 'roster' | 'career' | 'market';
 
@@ -107,15 +120,16 @@ export const useStore = create<Store>()(
       }),
       saveRun: (r) => {
         const st = get();
-        const success = r.outcome === 'clean' || r.outcome === 'hot';
+        const grade = gradeOf(r);
+        const spare = Math.max(0, r.budget - r.turnsUsed);
         if (st.contract) {
           const n = Number(st.contract.split('-')[1]);
-          const res = settleContract(st.career, n, r.take, success, r.medal === 'gold');
-          set({ career: res.career, lastRun: r, practiceRun: null, lastSettle: { paid: res.paid, repGain: res.repGain, levelUp: res.levelUp, mode: 'career' } });
+          const res = settleContract(st.career, n, contractD(st.contract), r.take, grade, spare);
+          set({ career: res.career, lastRun: r, practiceRun: null, lastSettle: { paid: res.paid, repGain: res.repGain, levelUp: res.levelUp, mode: 'career', skillFrom: res.skillFrom, skillTo: res.skillTo } });
         } else if (st.practice) set({ practiceRun: r, lastRun: r, lastSettle: null });
         else {
-          const res = settleDaily(st.career, r.dateKey, r.take, success);
-          set((s) => ({ history: { ...s.history, [r.dateKey]: r }, lastRun: r, career: res.career, lastSettle: { paid: res.paid, repGain: res.repGain, levelUp: res.levelUp, mode: 'daily' } }));
+          const res = settleDaily(st.career, r.dateKey, r.take, grade, tierFor(r.dateKey), spare);
+          set((s) => ({ history: { ...s.history, [r.dateKey]: r }, lastRun: r, career: res.career, lastSettle: { paid: res.paid, repGain: res.repGain, levelUp: res.levelUp, mode: 'daily', skillFrom: res.skillFrom, skillTo: res.skillTo } }));
         }
       },
       showRun: (r) => set({ lastRun: r, lastSettle: null }),
@@ -125,7 +139,16 @@ export const useStore = create<Store>()(
       partialize: (s) => ({ onboarded: s.onboarded, history: s.history, drafts: s.drafts, career: s.career, seen: s.seen }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<Persisted>;
-        return { ...current, ...p, career: { ...newCareer(), ...(p.career ?? {}) }, seen: p.seen ?? {} };
+        const old = p.career;
+        const base = { ...newCareer(), ...(old ?? {}) };
+        // Saves from before adaptive jobs: start the rating from what they've done, rebuild offers.
+        if (old && typeof old.skill !== 'number') {
+          base.skill = Math.min(3, (old.done ?? 0) * 0.5);
+          base.fails = {};
+          base.trend = [];
+          base.offers = [];
+        }
+        return { ...current, ...p, career: refillOffers(base), seen: p.seen ?? {} };
       },
       onRehydrateStorage: () => (s) => { if (s) { s.screen = s.onboarded ? 'home' : 'welcome'; s.activeDate = todayKey(); s.contract = null; } },
     },

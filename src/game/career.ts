@@ -1,7 +1,9 @@
 import type { GearId, Kit, Tier } from './types';
 import { GEAR, stat, upgradePrice, gearDef } from './gear';
 
-export interface Offer { n: number; tier: Tier }
+/** A career job offer. `d` is its difficulty on the 0..10 ladder. `tier` is kept for old saves. */
+export interface Offer { n: number; d: number; tier?: Tier }
+export type OfferKind = 'warmup' | 'level' | 'stretch';
 export interface Career {
   cash: number;
   rep: number;
@@ -12,6 +14,50 @@ export interface Career {
   loadout: GearId[];
   upgrades: Record<UpgradeId, number>;
   dailyPaid: Record<string, number>;   // dateKey -> cash paid out
+  /** Adaptive skill on the 0..10 difficulty ladder. Offers are built around it. */
+  skill: number;
+  /** Failed attempts per open contract number. */
+  fails: Record<number, number>;
+  /** Last few results for the "how it's going" line: + up, - down. */
+  trend: number[];
+}
+
+export type RunGrade = 'gold' | 'silver' | 'bronze' | 'empty' | 'busted';
+const PERF: Record<RunGrade, number> = { gold: 1, silver: 0.72, bronze: 0.45, empty: 0.15, busted: 0 };
+
+/**
+ * Move the skill rating after a run at difficulty d. Doing well on a job at or above your level
+ * pushes you up fast; struggling pulls you down, harder when the job was below your level.
+ * `spare` is turns left on the clock; finishing gold with room to spare means it was easy.
+ */
+export function nextSkill(skill: number, d: number, grade: RunGrade, spare = 0): number {
+  const perf = PERF[grade] + (grade === 'gold' && spare >= 2 ? 0.15 : 0);
+  const gap = d - skill;
+  let delta = 1.1 * (perf - 0.6);
+  if (delta > 0) delta *= gap >= 0 ? 1 + 0.35 * gap : Math.max(0.15, 1 + 0.5 * gap);
+  else delta *= gap <= 0 ? 1 + 0.35 * -gap : Math.max(0.5, 1 - 0.25 * gap);
+  delta = Math.max(-0.9, Math.min(1.1, delta));
+  // An easy job can't rocket you past it: wins lift you at most to d + 1.2.
+  const raw = delta > 0 ? Math.min(skill + delta, Math.max(skill, d + 1.2)) : skill + delta;
+  return Math.round(Math.max(0, Math.min(MAX_SKILL, raw)) * 100) / 100;
+}
+export const MAX_SKILL = 10;
+
+/** Three offers around the rating: a warm-up, one at your level and a stretch. */
+const centre = (skill: number) => Math.max(1, Math.min(MAX_SKILL - 1, Math.round(skill)));
+export function offerDiffs(skill: number): number[] {
+  const b = centre(skill);
+  return [b - 1, b, b + 1];
+}
+export function offerKind(c: Career, o: Offer): OfferKind {
+  const b = centre(c.skill);
+  return o.d < b ? 'warmup' : o.d > b ? 'stretch' : 'level';
+}
+export const KIND_NAME: Record<OfferKind, string> = { warmup: 'Warm-up', level: 'Your level', stretch: 'Stretch' };
+
+/** Skill as a friendly label. */
+export function skillName(skill: number) {
+  return ['Learning the ropes', 'Getting the hang of it', 'Steady hands', 'Sharp', 'Pro', 'Seasoned pro', 'Expert', 'Elite', 'Master thief', 'Phantom', 'Untouchable'][Math.max(0, Math.min(10, Math.round(skill)))];
 }
 
 export type UpgradeId = 'fence' | 'workshop' | 'driver';
@@ -43,19 +89,27 @@ export function offerTiers(rep: number): Tier[] {
 }
 
 export function newCareer(): Career {
-  const c: Career = { cash: 25_000, rep: 0, next: 1, offers: [], done: 0, gear: { smoke: 1 }, loadout: ['smoke'], upgrades: { fence: 0, workshop: 0, driver: 0 }, dailyPaid: {} };
+  const c: Career = { cash: 25_000, rep: 0, next: 1, offers: [], done: 0, gear: { smoke: 1 }, loadout: ['smoke'], upgrades: { fence: 0, workshop: 0, driver: 0 }, dailyPaid: {}, skill: 0, fails: {}, trend: [] };
   return refillOffers(c);
 }
 
+/**
+ * Keep three offers that match the current rating. Offers that drifted more than one step away
+ * from the rating (because the player got better or struggled) are swapped for fresh ones.
+ */
 export function refillOffers(c: Career): Career {
-  const tiers = offerTiers(c.rep);
-  const offers = c.offers.slice();
+  const want = offerDiffs(c.skill);
+  const keep = c.offers.filter((o) => typeof o.d === 'number' && want.includes(o.d));
+  const offers: Offer[] = [];
   let next = c.next;
-  while (offers.length < 3) {
-    offers.push({ n: next, tier: tiers[offers.length] ?? 1 });
-    next += 1;
+  for (const d of want) {
+    const k = keep.findIndex((o) => o.d === d);
+    if (k >= 0) offers.push(keep.splice(k, 1)[0]);
+    else { offers.push({ n: next, d }); next += 1; }
   }
-  return { ...c, offers: offers.sort((a, b) => a.tier - b.tier), next };
+  const open = new Set(offers.map((o) => o.n));
+  const fails = Object.fromEntries(Object.entries(c.fails ?? {}).filter(([n]) => open.has(Number(n))));
+  return { ...c, offers, next, fails };
 }
 
 export const slots = (c: Career) => 2 + c.upgrades.workshop;
@@ -74,24 +128,44 @@ export function payout(c: Career, take: number) {
   return Math.round(take * (1 + 0.15 * c.upgrades.fence));
 }
 
-/** Apply a finished contract. Busted or empty runs pay nothing and keep the offer. */
-export function settleContract(c: Career, n: number, take: number, success: boolean, gold: boolean) {
-  if (!success) return { career: c, paid: 0, repGain: 0, levelUp: false };
+export interface Settled { career: Career; paid: number; repGain: number; levelUp: boolean; skillFrom: number; skillTo: number }
+
+/**
+ * Apply a finished contract at difficulty d. Busted or empty runs pay nothing; the offer stays open
+ * until the second failure, then it is swapped for an easier one.
+ */
+export function settleContract(c: Career, n: number, d: number, take: number, grade: RunGrade, spare = 0): Settled {
+  const success = grade === 'gold' || grade === 'silver' || grade === 'bronze';
+  const skillTo = nextSkill(c.skill, d, grade, spare);
+  const trend = [...(c.trend ?? []), skillTo > c.skill ? 1 : skillTo < c.skill ? -1 : 0].slice(-6);
+  if (!success) {
+    const f = (c.fails?.[n] ?? 0) + 1;
+    let next: Career = { ...c, skill: skillTo, trend, fails: { ...c.fails, [n]: f } };
+    if (f >= 2) next = { ...next, offers: next.offers.filter((o) => o.n !== n) };
+    return { career: refillOffers(next), paid: 0, repGain: 0, levelUp: false, skillFrom: c.skill, skillTo };
+  }
   const paid = payout(c, take);
-  const repGain = 1 + (gold ? 1 : 0);
+  const repGain = 1 + (grade === 'gold' ? 1 : 0) + (d >= 6 ? 1 : 0);
   const before = repLevel(c.rep).lvl;
-  const next: Career = { ...c, cash: c.cash + paid, rep: c.rep + repGain, done: c.done + 1, offers: c.offers.filter((o) => o.n !== n) };
-  return { career: refillOffers(next), paid, repGain, levelUp: repLevel(next.rep).lvl > before };
+  const next: Career = { ...c, skill: skillTo, trend, cash: c.cash + paid, rep: c.rep + repGain, done: c.done + 1, offers: c.offers.filter((o) => o.n !== n) };
+  return { career: refillOffers(next), paid, repGain, levelUp: repLevel(next.rep).lvl > before, skillFrom: c.skill, skillTo };
 }
 
+/** Where a daily sits on the ladder, so a daily result can inform the rating. */
+export const DAILY_D: Record<1 | 2 | 3, number> = { 1: 2, 2: 4, 3: 6 };
+
 /** Half of a daily take goes into the career wallet, once per day. */
-export function settleDaily(c: Career, dateKey: string, take: number, success: boolean) {
-  if (c.dailyPaid[dateKey] !== undefined) return { career: c, paid: 0, repGain: 0, levelUp: false };
+export function settleDaily(c: Career, dateKey: string, take: number, grade: RunGrade, tier: 1 | 2 | 3 = 2, spare = 0): Settled {
+  if (c.dailyPaid[dateKey] !== undefined) return { career: c, paid: 0, repGain: 0, levelUp: false, skillFrom: c.skill, skillTo: c.skill };
+  const success = grade === 'gold' || grade === 'silver' || grade === 'bronze';
   const paid = Math.round(take * 0.5);
   const repGain = success ? 1 : 0;
   const before = repLevel(c.rep).lvl;
-  const next = { ...c, cash: c.cash + paid, rep: c.rep + repGain, dailyPaid: { ...c.dailyPaid, [dateKey]: paid } };
-  return { career: refillOffers(next), paid, repGain, levelUp: repLevel(next.rep).lvl > before };
+  // A daily counts half as much as a contract toward the rating.
+  const full = nextSkill(c.skill, DAILY_D[tier], grade, spare);
+  const skillTo = Math.round((c.skill + (full - c.skill) * 0.5) * 100) / 100;
+  const next = { ...c, skill: skillTo, cash: c.cash + paid, rep: c.rep + repGain, dailyPaid: { ...c.dailyPaid, [dateKey]: paid } };
+  return { career: refillOffers(next), paid, repGain, levelUp: repLevel(next.rep).lvl > before, skillFrom: c.skill, skillTo };
 }
 
 export type Purchase = { kind: 'gear'; id: GearId } | { kind: 'upgrade'; id: UpgradeId };

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useStore, draftKey } from '../store';
-import { contractLevel, levelFor } from '../game/level';
+import { adaptiveLevel, contractLevel, levelFor } from '../game/level';
 import { careerKit, extraTurns } from '../game/career';
 import { kitOf } from '../game/gear';
 import type { Kit, Level } from '../game/types';
@@ -27,6 +27,8 @@ export const TOKEN: Record<CrewId, string> = { nix: tNix, dolores: tDolores, ray
 export function levelByKey(k: string): Level {
   const m = /^contract-(\d+)-t(\d)$/.exec(k);
   if (m) return contractLevel(Number(m[1]), Number(m[2]) as 1 | 2 | 3);
+  const a = /^contract-(\d+)-d(\d+)$/.exec(k);
+  if (a) return adaptiveLevel(Number(a[1]), Number(a[2]));
   return levelFor(k, heistNumber(k));
 }
 

@@ -58,10 +58,41 @@ function lineRoute(a: Pt, b: Pt): Pt[] {
   return [...fwd, ...fwd.slice(1, -1).reverse()];
 }
 
+/** Difficulty profile for adaptive career jobs (d = 0 very easy ... 10 brutal). Dailies don't use it. */
+export interface Spec {
+  d: number;
+  guards: [number, number];
+  cams: [number, number];
+  sweep: number;
+  lasers: [number, number];
+  slack: number;
+  parMax: number;
+  bag: number;
+}
+export const MAX_D = 10;
+const LADDER: Omit<Spec, 'd'>[] = [
+  { guards: [1, 1], cams: [0, 0], sweep: 0, lasers: [0, 0], slack: 5, parMax: 14, bag: 20_000 },
+  { guards: [1, 1], cams: [1, 1], sweep: 0, lasers: [0, 0], slack: 4, parMax: 15, bag: 25_000 },
+  { guards: [1, 2], cams: [1, 1], sweep: 0.2, lasers: [0, 0], slack: 3, parMax: 16, bag: 30_000 },
+  { guards: [2, 2], cams: [1, 1], sweep: 0.4, lasers: [0, 0], slack: 3, parMax: 17, bag: 35_000 },
+  { guards: [2, 2], cams: [1, 2], sweep: 0.6, lasers: [0, 0], slack: 2, parMax: 17, bag: 40_000 },
+  { guards: [2, 2], cams: [2, 2], sweep: 0.7, lasers: [0, 0], slack: 2, parMax: 17, bag: 45_000 },
+  { guards: [2, 3], cams: [2, 2], sweep: 0.8, lasers: [1, 1], slack: 2, parMax: 17, bag: 50_000 },
+  { guards: [3, 3], cams: [2, 2], sweep: 0.8, lasers: [1, 1], slack: 2, parMax: 17, bag: 55_000 },
+  { guards: [3, 3], cams: [2, 2], sweep: 0.9, lasers: [1, 2], slack: 1, parMax: 17, bag: 60_000 },
+  { guards: [3, 3], cams: [2, 2], sweep: 1, lasers: [2, 2], slack: 1, parMax: 17, bag: 70_000 },
+  { guards: [3, 3], cams: [2, 2], sweep: 1, lasers: [2, 2], slack: 0, parMax: 17, bag: 80_000 },
+];
+export function specFor(d: number): Spec {
+  const i = Math.max(0, Math.min(MAX_D, Math.round(d)));
+  return { d: i, ...LADDER[i] };
+}
+export const tierOfD = (d: number): 1 | 2 | 3 => (d < 3 ? 1 : d < 6 ? 2 : 3);
+
 export const REJECT: Record<string, number> = {};
 const rej = (r: string) => { REJECT[r] = (REJECT[r] ?? 0) + 1; return null; };
 
-function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): Level | null {
+function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3, spec?: Spec): Level | null {
   const walls: boolean[][] = Array.from({ length: H }, () => Array(W).fill(true));
   const solid: boolean[][] = walls; // same grid until furniture goes in
   const leaves: Rect[] = [];
@@ -141,7 +172,7 @@ function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): L
   // Guards patrol inside rooms other than the entry room.
   const guards: Guard[] = [];
   const guardRooms = shuffle(rng, leaves.map((_, i) => i).filter((i) => i !== entryRoomIdx));
-  const want = tier === 1 ? 1 + (rng() < 0.5 ? 1 : 0) : tier === 2 ? 2 : 2 + (rng() < 0.6 ? 1 : 0);
+  const want = spec ? randInt(rng, spec.guards[0], spec.guards[1]) : tier === 1 ? 1 + (rng() < 0.5 ? 1 : 0) : tier === 2 ? 2 : 2 + (rng() < 0.6 ? 1 : 0);
   const nGuards = Math.min(guardRooms.length, want);
   for (let gi = 0; gi < nGuards; gi++) {
     const r = leaves[guardRooms[gi]];
@@ -182,7 +213,7 @@ function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): L
 
   // Cameras sit in a room corner and look into the room. From tier 2 they sweep.
   const cameras: Camera[] = [];
-  const nCams = tier === 1 ? (rng() < 0.5 ? 1 : 0) : tier === 2 ? 1 + (rng() < 0.5 ? 1 : 0) : 2;
+  const nCams = spec ? randInt(rng, spec.cams[0], spec.cams[1]) : tier === 1 ? (rng() < 0.5 ? 1 : 0) : tier === 2 ? 1 + (rng() < 0.5 ? 1 : 0) : 2;
   for (const ri of shuffle(rng, leaves.map((_, i) => i).filter((i) => i !== entryRoomIdx))) {
     if (cameras.length >= nCams) break;
     const r = leaves[ri];
@@ -195,7 +226,7 @@ function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): L
     if (!c) continue;
     // Wall-mounted: the floor under it stays walkable, so keep furniture off it.
     reserved.add(key(c.p));
-    const sweep = tier >= 2 && rng() < 0.7;
+    const sweep = spec ? spec.sweep > 0 && rng() < spec.sweep : tier >= 2 && rng() < 0.7;
     cameras.push({ id: `c${cameras.length}`, pos: c.p, inward: c.dirs as [Dir, Dir], dirs: sweep ? (rng() < 0.5 ? c.dirs : [c.dirs[1], c.dirs[0]]) : [pick(rng, c.dirs)] });
   }
 
@@ -230,8 +261,9 @@ function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): L
 
   // Laser gates across doorways on Big Score days.
   const lasers: Laser[] = [];
-  if (tier === 3) {
-    const nL = 1 + (rng() < 0.55 ? 1 : 0);
+  const wantLasers = spec ? spec.lasers[1] > 0 : tier === 3;
+  if (wantLasers) {
+    const nL = spec ? randInt(rng, spec.lasers[0], spec.lasers[1]) : 1 + (rng() < 0.55 ? 1 : 0);
     for (const d of shuffle(rng, doors)) {
       if (lasers.length >= nL) break;
       if (crates.some((c) => eq(c, d))) continue;
@@ -253,8 +285,8 @@ function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): L
     district: pick(rng, DISTRICTS),
     w: W, h: H, walls, solid: solidGrid, rooms, doors, entry, exit, vault, ledger, crates, guards, cameras, lasers, furniture,
     bags: 3,
-    bagValue: tier === 1 ? 30_000 : tier === 2 ? 40_000 : 60_000,
-    ledgerValue: tier === 1 ? 15_000 : tier === 2 ? 20_000 : 30_000,
+    bagValue: spec ? spec.bag : tier === 1 ? 30_000 : tier === 2 ? 40_000 : 60_000,
+    ledgerValue: spec ? spec.bag / 2 : tier === 1 ? 15_000 : tier === 2 ? 20_000 : 30_000,
     turns: 0, par: 0, difficulty: 1,
     kit: dailyKit(rng, tier, lasers.length > 0, cameras.length > 0),
   };
@@ -263,14 +295,16 @@ function tryBuild(rng: Rng, dateKey: string, number: number, tier: 1 | 2 | 3): L
   const sol = solveSingle(draft, 26);
   if (!sol) return rej('unsolvable');
   if (sol.length < 10) return rej('short');
-  if (sol.length > 17) return rej('long');
+  if (sol.length > (spec ? spec.parMax : 17)) return rej('long');
+  if (spec && spec.lasers[0] > lasers.length) return rej('lasers');
+  if (spec && spec.cams[0] > cameras.length) return rej('cams');
   const naive = solveSingle(draft, 26, true);
   if (!naive) return rej('naive');
-  draft.turns = sol.length + 2;
+  draft.turns = sol.length + (spec ? spec.slack : 2);
   if (simulate(draft, ['ray'], { ray: naive }).outcome === 'clean') return rej('trivial');
   draft.par = sol.length;
   const detour = sol.length - naive.length;
-  draft.difficulty = Math.max(1, Math.min(5, tier + (guards.length >= 3 ? 1 : 0) + (detour >= 3 ? 1 : 0) - 1 + (tier === 3 ? 1 : 0)));
+  draft.difficulty = spec ? Math.max(1, Math.min(5, Math.ceil((spec.d + 1) / 2.2))) : Math.max(1, Math.min(5, tier + (guards.length >= 3 ? 1 : 0) + (detour >= 3 ? 1 : 0) - 1 + (tier === 3 ? 1 : 0)));
   return draft;
 }
 
@@ -285,11 +319,11 @@ function dailyKit(rng: Rng, tier: 1 | 2 | 3, lasers: boolean, cams: boolean): Ge
 const cache = new Map<string, Level>();
 
 /** Any seeded job: daily (seed = date) or a career contract (seed = contract id). */
-export function buildLevel(seedKey: string, number: number, tier: 1 | 2 | 3, dateKey: string): Level {
+export function buildLevel(seedKey: string, number: number, tier: 1 | 2 | 3, dateKey: string, spec?: Spec): Level {
   const hit = cache.get(seedKey);
   if (hit) return hit;
   for (let attempt = 0; attempt < 4000; attempt++) {
-    const lvl = tryBuild(mulberry32(hashStr(`daily-heist:v4:${seedKey}:${attempt}`)), dateKey, number, tier);
+    const lvl = tryBuild(mulberry32(hashStr(`daily-heist:v4:${seedKey}:${attempt}`)), dateKey, number, tier, spec);
     if (lvl) { cache.set(seedKey, lvl); return lvl; }
   }
   throw new Error(`No valid heist for ${seedKey}`);
@@ -302,4 +336,10 @@ export function levelFor(dateKey: string, number: number): Level {
 /** Career contract n: its own seed, tier from the player's reputation. */
 export function contractLevel(n: number, tier: 1 | 2 | 3): Level {
   return buildLevel(`contract:${n}:t${tier}`, n, tier, `contract-${n}-t${tier}`);
+}
+
+/** Adaptive career job n at difficulty d (0..10). Key `contract-N-dD`. */
+export function adaptiveLevel(n: number, d: number): Level {
+  const spec = specFor(d);
+  return buildLevel(`contract:${n}:d${spec.d}`, n, tierOfD(spec.d), `contract-${n}-d${spec.d}`, spec);
 }

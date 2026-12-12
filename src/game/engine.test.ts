@@ -243,19 +243,19 @@ describe('career economy', async () => {
   it('contracts pay out with the fence bonus, give rep and refill offers', () => {
     let c = { ...C.newCareer(), upgrades: { fence: 2, workshop: 0, driver: 0 } };
     const n = c.offers[0].n;
-    const r = C.settleContract(c, n, 100_000, true, true);
+    const r = C.settleContract(c, n, 0, 100_000, 'gold');
     expect(r.paid).toBe(130_000);
     expect(r.career.rep).toBe(2);
     expect(r.career.offers.length).toBe(3);
     expect(r.career.offers.some((o) => o.n === n)).toBe(false);
     c = r.career;
-    expect(C.settleContract(c, c.offers[0].n, 50_000, false, false).paid).toBe(0);
+    expect(C.settleContract(c, c.offers[0].n, c.offers[0].d, 50_000, 'busted').paid).toBe(0);
   });
   it('daily pays half once per day', () => {
     const c = C.newCareer();
-    const a = C.settleDaily(c, '2026-12-12', 100_000, true);
+    const a = C.settleDaily(c, '2026-12-12', 100_000, 'gold');
     expect(a.paid).toBe(50_000);
-    expect(C.settleDaily(a.career, '2026-12-12', 100_000, true).paid).toBe(0);
+    expect(C.settleDaily(a.career, '2026-12-12', 100_000, 'gold').paid).toBe(0);
   });
   it('workshop adds slots and the kit respects them', () => {
     let c = { ...C.newCareer(), cash: 2_000_000 };
@@ -330,5 +330,77 @@ describe('guard forecast', async () => {
       const p0 = Geo.guardPos(level.guards[0], 0);
       expect(fc2.slice(0, 3).every((x) => x.p.x === p0.x && x.p.y === p0.y)).toBe(true);
     }
+  });
+});
+
+describe('past dailies are pinned', async () => {
+  const L = await import('./level');
+  const D = await import('./daily');
+  it('levels for 4 past dates never change', () => {
+    const want: Record<string, number> = { '2026-11-30': 1796886389, '2026-12-05': -1794352995, '2026-12-11': 2021772929, '2026-12-12': 229480288 };
+    for (const [d, h0] of Object.entries(want)) {
+      const lv = L.levelFor(d, D.heistNumber(d));
+      const s = JSON.stringify([lv.name, lv.entry, lv.exit, lv.vault, lv.guards.map((g) => g.route), lv.cameras, lv.lasers, lv.furniture.length, lv.turns, lv.kit]);
+      let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0;
+      expect(h, d).toBe(h0);
+    }
+  });
+});
+
+describe('adaptive difficulty', async () => {
+  const C = await import('./career');
+  const L = await import('./level');
+  it('the ladder gets harder step by step and every step generates', () => {
+    let prevThreats = -Infinity;
+    for (let d = 0; d <= L.MAX_D; d++) {
+      const threats: number[] = [];
+      for (let n = 1; n <= 6; n++) {
+        const lv = L.adaptiveLevel(n, d);
+        const spec = L.specFor(d);
+        expect(lv.guards.length).toBeLessThanOrEqual(spec.guards[1]);
+        expect(lv.cameras.length).toBeLessThanOrEqual(spec.cams[1]);
+        expect(lv.turns - lv.par).toBe(spec.slack);
+        if (d === 0) { expect(lv.cameras.length).toBe(0); expect(lv.lasers.length).toBe(0); expect(lv.guards.length).toBe(1); }
+        threats.push(lv.guards.length * 2 + lv.cameras.length + lv.lasers.length * 2 - (lv.turns - lv.par));
+      }
+      const avg = threats.reduce((a, b) => a + b, 0) / threats.length;
+      expect(avg).toBeGreaterThanOrEqual(prevThreats - 0.01);
+      prevThreats = avg;
+    }
+  });
+  it('new players start very easy', () => {
+    const c = C.newCareer();
+    expect(c.offers.map((o) => o.d)).toEqual([0, 1, 2]);
+    expect(c.offers.map((o) => C.offerKind(c, o))).toEqual(['warmup', 'level', 'stretch']);
+  });
+  it('winning climbs, struggling drops, and offers follow the rating', () => {
+    let c = C.newCareer();
+    for (let i = 0; i < 6; i++) {
+      const o = c.offers[c.offers.length - 1]; // always take the stretch job and ace it
+      c = C.settleContract(c, o.n, o.d, 50_000, 'gold', 2).career;
+    }
+    expect(c.skill).toBeGreaterThan(4);
+    expect(Math.min(...c.offers.map((o) => o.d))).toBeGreaterThanOrEqual(Math.min(8, Math.round(c.skill)) - 1);
+    const high = c.skill;
+    for (let i = 0; i < 4; i++) {
+      const o = c.offers[1];
+      c = C.settleContract(c, o.n, o.d, 0, 'busted').career;
+    }
+    expect(c.skill).toBeLessThan(high - 1.5);
+    expect(Math.max(...c.offers.map((o) => o.d))).toBeLessThanOrEqual(Math.round(c.skill) + 1);
+  });
+  it('a job failed twice is swapped out', () => {
+    let c = { ...C.newCareer(), skill: 3 };
+    c = C.refillOffers({ ...c, offers: [] });
+    const n = c.offers[1].n;
+    c = C.settleContract(c, n, c.offers[1].d, 0, 'busted').career;
+    const still = c.offers.some((o) => o.n === n);
+    if (still) c = C.settleContract(c, n, c.offers.find((o) => o.n === n)!.d, 0, 'busted').career;
+    expect(c.offers.some((o) => o.n === n)).toBe(false);
+  });
+  it('acing an easy job barely moves a strong player', () => {
+    expect(C.nextSkill(6, 2, 'gold', 4)).toBeLessThan(6.2);
+    expect(C.nextSkill(2, 4, 'gold', 0)).toBeGreaterThan(2.6);
+    expect(C.nextSkill(0, 0, 'gold', 3)).toBeGreaterThan(0.5);
   });
 });
