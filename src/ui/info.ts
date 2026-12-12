@@ -19,7 +19,7 @@ export function describeTile(level: Level, p: Pt): { icon: string; text: string 
   const f = level.furniture.find((x) => eq(x.pos, p));
   if (f) return { icon: `f-${f.kind}`, text: `${FURN_NAME[f.kind]}. Blocks movement and sight. Good cover.` };
   const g = level.guards.find((x) => x.route.some((t) => key(t) === key(p)));
-  if (g) return { icon: 'o-guard', text: `Guard patrol route. Guards see ${GUARD_RANGE} tiles ahead in a widening cone.` };
+  if (g) return { icon: 'o-guard', text: `Guard. Sees ${GUARD_RANGE} tiles ahead in a widening cone. The numbers are the turn it reaches each tile.` };
   return null;
 }
 
@@ -30,6 +30,7 @@ export function legendFor(level: Level): LegendItem[] {
   ];
   if (level.lasers.length) items.push({ icon: 'i-laser', title: 'Laser gate', text: 'Blinks on and off on a fixed cycle. Standing in a live beam trips the alarm. Nix can cut it.' });
   items.push(
+    { icon: 'o-guard', title: 'Guard next step', text: 'The small amber arrow is where each guard steps next turn. Tap a guard while planning to see its whole route, numbered by turn.' },
     { icon: 'g-smoke', title: 'Smoke', text: 'A cloud covers 3x3 tiles for a few turns. Guards and cameras cannot see through it.' },
     { icon: 'g-laptop', title: 'Laptop', text: 'Hacks a camera or laser gate in range for a few turns. With Nix the hack is permanent.' },
     { icon: 'g-tranq', title: 'Tranq pistol', text: 'Puts a guard to sleep. Needs a clear line of fire. Sleeping guards see nothing.' },

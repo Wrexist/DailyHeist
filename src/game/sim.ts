@@ -327,3 +327,16 @@ export function gearTargets(level: Level, s: SimState, kit: Kit, id: CrewId, gea
   }
   return out;
 }
+
+/** Where guard `i` will be over the next `n` turns from state `s` (stalls and sleep counted). */
+export function guardForecast(level: Level, s: SimState, i: number, n: number): { p: Pt; turn: number; dir: Dir }[] {
+  const g = level.guards[i];
+  let idx = s.guards[i].idx;
+  let stall = s.guards[i].stall;
+  const out: { p: Pt; turn: number; dir: Dir }[] = [];
+  for (let k = 1; k <= n; k++) {
+    if (stall > 0) stall -= 1; else idx += 1;
+    out.push({ p: guardPos(g, idx), turn: s.turn + k, dir: guardFacing(g, idx) });
+  }
+  return out;
+}

@@ -1,7 +1,7 @@
 import { memo, useId, useMemo } from 'react';
 import type { CrewId, Dir, GearId, Level, Pt, SimState } from '../../game/types';
 import { DIRS, eq, guardFacing, guardPos, isSolid, key, manhattan } from '../../game/geometry';
-import { watchedTiles } from '../../game/sim';
+import { guardForecast, watchedTiles } from '../../game/sim';
 import { crewDef } from '../../game/crew';
 import { TOKEN } from '../useGame';
 import { FLOOR, GEAR_ICON, PROP } from '../assets';
@@ -28,6 +28,8 @@ interface Props {
   aim?: GearId | null;
   /** Planned gear uses to mark on the map. */
   gearMarks?: { p: Pt; gear: GearId; from: Pt }[];
+  /** Patrol inspect: show this guard's coming route numbered by turn. */
+  focusGuard?: number | null;
   highlight?: Pt | null;
   interactive?: boolean;
   /** Tiles where a drag can start: these block native panning so the finger plans instead. */
@@ -213,7 +215,7 @@ function CrewToken({ id, pos, sel, off, scale, carrying, ledger, ghost }: { id: 
 }
 
 function BoardImpl(props: Props) {
-  const { level, crew, state, mode, selected, paths, showCones = true, showPatrols = true, pins, highlight, interactive, grab, onTile, tip, focus, className, targets, aim, gearMarks } = props;
+  const { level, crew, state, mode, selected, paths, showCones = true, showPatrols = true, pins, highlight, interactive, grab, onTile, tip, focus, className, targets, aim, gearMarks, focusGuard } = props;
   const uid = useId().replace(/:/g, '');
   const watched = useMemo(() => watchedTiles(level, state, crew), [level, state, crew]);
   const vbW = level.w * T, vbH = level.h * T;
@@ -360,6 +362,46 @@ function BoardImpl(props: Props) {
         );
       })}
 
+      {showPatrols && mode !== 'mini' && level.guards.map((g, i) => {
+        const gs = state.guards[i];
+        if (gs.stall > 0 || focusGuard === i) return null;
+        const now = guardPos(g, gs.idx);
+        const nx = guardForecast(level, state, i, 1)[0];
+        if (eq(now, nx.p)) return null;
+        return (
+          <g key={`ns${g.id}`} className="nextstep no-hit" transform={`translate(${cx(nx.p)} ${cy(nx.p)})`}>
+            <g style={{ transform: `rotate(${ROT[nx.dir]}deg)` }}>
+              <g className="nextstep__in"><circle r={9} className="nextstep__disc" /><path d="M-5 2.5 0 -3.5 5 2.5" className="nextstep__chev" /></g>
+            </g>
+          </g>
+        );
+      })}
+
+      {focusGuard != null && level.guards[focusGuard] && (() => {
+        const g = level.guards[focusGuard];
+        const steps = guardForecast(level, state, focusGuard, Math.min(Math.max(g.route.length, 6), 14));
+        const seen = new Map<string, number[]>();
+        steps.forEach((st) => { const k = key(st.p); seen.set(k, [...(seen.get(k) ?? []), st.turn]); });
+        const start = guardPos(g, state.guards[focusGuard].idx);
+        const d = [start, ...steps.map((x) => x.p)].map((p, k) => `${k ? 'L' : 'M'}${cx(p)} ${cy(p)}`).join(' ');
+        return (
+          <g className="gfocus no-hit">
+            <path d={d} className="gfocus__line" />
+            {[...seen.entries()].map(([k, turns], j) => {
+              const [x, y] = k.split(',').map(Number);
+              return (
+                <g key={k} transform={`translate(${x * T + T / 2} ${y * T + T / 2})`}>
+                  <g className="gfocus__pip" style={{ animationDelay: `${j * 40}ms` }}>
+                    <rect x={turns.length > 1 ? -15 : -10} y={-8} width={turns.length > 1 ? 30 : 20} height={16} rx={8} />
+                    <text y={3.6} textAnchor="middle">{turns.length > 1 ? `${turns[0]}·${turns[1]}` : turns[0]}</text>
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })()}
+
       {state.smoke.filter((sm) => state.turn < sm.until).map((sm, i) => (
         <g key={`sm${sm.x},${sm.y},${sm.until}`} transform={`translate(${sm.x * T + T / 2} ${sm.y * T + T / 2})`} className="smoke no-hit">
           {[[-22, -18, 26], [18, -20, 24], [-20, 16, 25], [20, 18, 27], [0, 0, 32], [0, -30, 20], [0, 30, 20], [-32, 0, 20], [32, 0, 20]].map(([x, y, r], k) => (
@@ -374,7 +416,7 @@ function BoardImpl(props: Props) {
         const p = guardPos(g, gs.idx);
         const dir = guardFacing(g, gs.idx);
         return (
-          <g key={g.id} className={`token guard ${gs.stall ? 'guard--stalled' : ''} ${gs.asleep ? 'guard--asleep' : ''}`} style={{ transform: `translate(${p.x * T}px, ${p.y * T - 3}px)` }}>
+          <g key={g.id} className={`token guard ${gs.stall ? 'guard--stalled' : ''} ${gs.asleep ? 'guard--asleep' : ''} ${focusGuard === i ? 'guard--focus' : ''}`} style={{ transform: `translate(${p.x * T}px, ${p.y * T - 3}px)` }}>
             <circle cx={20} cy={20} r={17} className="guard__ring" />
             <g style={{ transform: `rotate(${ROT[dir]}deg)`, transformOrigin: '20px 20px' }} className="guard__body"><image href={PROP.guard} x={-1} y={-1} width={T + 2} height={T + 2} /></g>
             {gs.asleep && <g transform="translate(30 -4)" className="zz"><text className="zz__a">z</text><text className="zz__b" x={7} y={-8}>z</text><text className="zz__c" x={14} y={-17}>Z</text></g>}

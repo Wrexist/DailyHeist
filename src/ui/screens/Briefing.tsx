@@ -4,7 +4,7 @@ import { fmtMoney, fmtNum } from '../../game/daily';
 import { budgetFor, initialState } from '../../game/sim';
 import { CREW, CREW_SIZE, crewDef } from '../../game/crew';
 import type { CrewId } from '../../game/types';
-import { DIRS, add } from '../../game/geometry';
+import { DIRS, add, eq, guardPos } from '../../game/geometry';
 import { Board, BoardStage } from '../components/Board';
 import { BoardFrame, LegendRow } from '../components/Frame';
 import { Btn, Steps, TiltCard, TopBar } from '../components/Chrome';
@@ -64,6 +64,7 @@ export function Briefing() {
   ];
   const [info, setInfo] = useState<{ icon: string; text: string; p: Pt } | null>(null);
   const inspect = (p: Pt) => { const d = describeTile(level, p); haptic(6); setInfo(d ? { ...d, p } : null); };
+  const focusGuard = info ? level.guards.findIndex((g) => eq(guardPos(g, 0), info.p)) : -1;
   const [intelOpen, setIntelOpen] = useState(false);
   const maxLoot = level.bags * level.bagValue + (level.ledger ? level.ledgerValue : 0);
   return (
@@ -74,7 +75,7 @@ export function Briefing() {
         <BoardFrame>
           {(v) => (
             <BoardStage mode="brief" className={v.zoom > 1 ? 'flat' : ''}>
-              <Board level={level} crew={[]} state={state0} mode="brief" pins={!info && v.zoom === 1} onTile={inspect} focus={info?.p ?? null} showCones={v.cones} showPatrols={v.patrols} />
+              <Board level={level} crew={[]} state={state0} mode="brief" pins={!info && v.zoom === 1} onTile={inspect} focus={info?.p ?? null} showCones={v.cones} showPatrols={v.patrols} focusGuard={focusGuard >= 0 ? focusGuard : null} />
             </BoardStage>
           )}
         </BoardFrame>

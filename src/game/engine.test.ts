@@ -306,3 +306,29 @@ function firstStepToVault(level: import('./types').Level, from: import('./types'
   const m = pathMoves(level, from, level.vault, new Set(level.crates.map((c) => `${c.x},${c.y}`)));
   return m && m.length ? m[0] : null;
 }
+
+describe('guard forecast', async () => {
+  const S = await import('./sim');
+  const L = await import('./level');
+  const Geo = await import('./geometry');
+  it('matches where the simulator actually puts each guard, including a tranq sleep', () => {
+    for (let n = 1; n <= 25; n++) {
+      const level = L.contractLevel(n, 2);
+      const r = S.simulate(level, ['dolores'], {}, { noDetect: true, untilTurn: 12 });
+      const f0 = r.frames[0].state;
+      level.guards.forEach((g, i) => {
+        const fc = S.guardForecast(level, f0, i, 12);
+        fc.forEach((step, k) => {
+          const st = r.frames[k + 1].state;
+          expect(Geo.guardPos(g, st.guards[i].idx)).toEqual(step.p);
+        });
+      });
+      // stalled guard: forecast holds position for the stall turns
+      const s2 = structuredClone(f0);
+      s2.guards[0].stall = 3;
+      const fc2 = S.guardForecast(level, s2, 0, 4);
+      const p0 = Geo.guardPos(level.guards[0], 0);
+      expect(fc2.slice(0, 3).every((x) => x.p.x === p0.x && x.p.y === p0.y)).toBe(true);
+    }
+  });
+});

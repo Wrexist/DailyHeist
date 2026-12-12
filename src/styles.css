@@ -796,3 +796,30 @@ h1, h2, h3, p { margin: 0; }
 .payout--up { border-color: rgba(255,77,126,.5); }
 .pink { color: var(--pink); }
 .home__chips { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+
+/* ───────── v0.5: read the guards ───────── */
+.nextstep__in { animation: nextIn .5s var(--spring) both, nextBob 1.6s ease-in-out .5s infinite; transform-box: fill-box; transform-origin: center; }
+.nextstep__disc { fill: rgba(245,181,74,.16); stroke: rgba(245,181,74,.75); stroke-width: 1.4; }
+.nextstep__chev { fill: none; stroke: #F5B54A; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes nextIn { from { transform: scale(.3); opacity: 0; } }
+@keyframes nextBob { 50% { transform: translateY(-1.5px); } }
+.gfocus__line { fill: none; stroke: #F5B54A; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 5; opacity: .9; filter: drop-shadow(0 0 4px rgba(245,181,74,.6)); animation: march 1.2s linear infinite; }
+.gfocus__pip { transform-box: fill-box; transform-origin: center; animation: pipIn .45s var(--spring) both; }
+.gfocus__pip rect { fill: #1a1408; stroke: #F5B54A; stroke-width: 1.4; filter: drop-shadow(0 2px 4px rgba(0,0,0,.7)); }
+.gfocus__pip text { font-family: var(--mono); font-size: 9.5px; font-weight: 800; fill: #FFD48A; }
+@keyframes pipIn { from { transform: scale(0); opacity: 0; } }
+.guard--focus .guard__ring { stroke-width: 3; filter: drop-shadow(0 0 8px rgba(245,181,74,.9)); }
+
+.coach { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 0 16px calc(env(safe-area-inset-bottom) + 210px); background: linear-gradient(180deg, rgba(5,6,9,.15), rgba(5,6,9,.7)); animation: fadeIn .35s both; }
+.coach__card { width: 100%; max-width: 380px; padding: 18px 18px 14px; border-radius: 22px; background: linear-gradient(180deg, #1d2029, #15171e); border: 1px solid rgba(245,181,74,.35);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.03) inset; animation: coachIn .55s var(--spring) both; }
+@keyframes coachIn { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+.coach__card h3 { margin: 8px 0 6px; font-size: 20px; }
+.coach__card p { margin: 0; color: var(--ink2); line-height: 1.45; }
+.coach__dots { display: flex; gap: 5px; }
+.coach__dots i { width: 7px; height: 7px; border-radius: 4px; background: #343846; transition: width .4s var(--spring), background .3s; }
+.coach__dots i.on { width: 20px; background: var(--pink); }
+.coach__row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.coach__next { padding: 10px 22px; border-radius: 999px; background: var(--pink); color: #1a0710; font-weight: 700; transition: transform .35s var(--spring); }
+.coach__next:active { transform: scale(.93); }
+@media (prefers-reduced-motion: reduce) { .nextstep__in, .gfocus__line, .gfocus__pip, .coach__card { animation: none; } }

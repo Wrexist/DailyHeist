@@ -22,3 +22,10 @@ Append-only facts, each dated and sourced. Roll older entries into a summary lin
 
 ## Calibration
 (Each session: the prediction for yesterday's item and what happened.)
+
+## 2026-12-12 (session c)
+- GTA 6 launched on PS5 and Xbox Series on 2026-11-19; PC is expected later. The hype window is open now, not upcoming. (TechRadar, PCGamesN)
+- Thief: Reign of Ash, a turn-based stealth deckbuilder, was announced 2026-12-03 for PC (Waves All Day / Big Fan Games). Turn-based heist planning is getting attention again.
+- Spirited Thief (PC Gamer review) shows each guard's next step and facing; reviewers credit that readability for making a turn-based sneaker feel fair. Supports showing next-step arrows.
+- Daily-format puzzles keep gaining ground in 2026 (Candy Crush Crushable on Yahoo Games, LinkedIn Wend). One shared puzzle a day is a recognized format.
+- Calibration: v0.4 predicted "gear makes planning feel richer without making dailies harder". No player data yet; recheck when Isac reports. No weight change.

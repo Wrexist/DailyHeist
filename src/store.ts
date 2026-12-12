@@ -33,6 +33,8 @@ interface Persisted {
   history: Record<string, RunRecord>;
   drafts: Record<string, { crew: CrewId[]; plans: Plans }>;
   career: Career;
+  /** One-time coach marks already shown. */
+  seen: Record<string, true>;
 }
 
 interface Session {
@@ -60,6 +62,7 @@ interface Actions {
   openContract: (levelKey: string) => void;
   buy: (p: Purchase) => boolean;
   toggleLoadout: (g: GearId) => void;
+  markSeen: (id: string) => void;
 }
 
 export type Store = Persisted & Session & Actions;
@@ -71,6 +74,7 @@ export const useStore = create<Store>()(
       history: {},
       drafts: {},
       career: newCareer(),
+      seen: {},
       contract: null,
       lastSettle: null,
       screen: 'welcome',
@@ -95,6 +99,7 @@ export const useStore = create<Store>()(
         return true;
       },
       toggleLoadout: (g) => set((s) => ({ career: toggleKit(s.career, g) })),
+      markSeen: (id) => set((s) => ({ seen: { ...s.seen, [id]: true } })),
       setCrew: (crew) => set((s) => ({ drafts: { ...s.drafts, [draftKey(s)]: { crew, plans: {} } } })),
       setPlans: (plans) => set((s) => {
         const k = draftKey(s);
@@ -117,10 +122,10 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'daily-heist-v1',
-      partialize: (s) => ({ onboarded: s.onboarded, history: s.history, drafts: s.drafts, career: s.career }),
+      partialize: (s) => ({ onboarded: s.onboarded, history: s.history, drafts: s.drafts, career: s.career, seen: s.seen }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<Persisted>;
-        return { ...current, ...p, career: { ...newCareer(), ...(p.career ?? {}) } };
+        return { ...current, ...p, career: { ...newCareer(), ...(p.career ?? {}) }, seen: p.seen ?? {} };
       },
       onRehydrateStorage: () => (s) => { if (s) { s.screen = s.onboarded ? 'home' : 'welcome'; s.activeDate = todayKey(); s.contract = null; } },
     },

@@ -23,14 +23,17 @@
 - Career: Safehouse tab with wallet, reputation (Rookie to Legend), 3 open contracts that scale with rep, unlimited retries. Black market to buy and upgrade gear, loadout slots. Safehouse upgrades: Fence (+15% payout per level), Workshop (+1 slot), Getaway driver (+1 turn per level). Daily jobs pay half their take into the wallet once per day.
 - 24 tests passing, including a check that every target the UI offers is accepted by the simulator. Playwright career flow passes with no console errors.
 
+## Done (v0.5 "Read the guards", Dec 12 2026)
+- Guard next-step arrows, tap-a-guard route with turn numbers, first-time plan coach. 25 tests passing; Playwright pass clean.
+
 ## Needs Isac
 - Nothing right now. Repo is Wrexist/dailyheist; the daily scheduled run starts 2026-12-13 at 03:23 Stockholm on Sonnet 5.5.
 
 ## Jury queue
-1. Balance pass on career prices and payouts after a few real sessions (watch how fast the wallet grows)
-2. Timing intel (patrol inspect + timing strip + guard ghosts)
-2. Rivals (challenge link with friend's medal)
-3. K9 night (daily twist system, first twist K9)
+1. Daily side jobs (3 small daily goals that pay safehouse cash)
+2. Balance pass on career prices and payouts once Isac has played a few contracts
+3. Rivals (challenge link with friend's medal)
+4. K9 night (daily twist system, first twist K9)
 
 ## Now: week 1, ship the probe
 1. Play 5 or more dailies yourself on a phone. Note anything confusing in LEARNINGS.md.

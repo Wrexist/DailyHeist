@@ -4,7 +4,7 @@ import type { Action, CrewId, GearId, Pt } from '../../game/types';
 import { budgetFor, gearTargets, planLength, simulate, type Plans } from '../../game/sim';
 import { GEAR_TEXT, gearDef, hackPermanent, parseUse, useAction } from '../../game/gear';
 import { GEAR_ICON } from '../assets';
-import { dirBetween, eq, isSolid, key, manhattan, pathMoves } from '../../game/geometry';
+import { dirBetween, eq, guardPos, isSolid, key, manhattan, pathMoves } from '../../game/geometry';
 import { crewDef } from '../../game/crew';
 import { Board, BoardStage, dirArrow } from '../components/Board';
 import { BoardFrame } from '../components/Frame';
@@ -20,6 +20,31 @@ const HOLD_MS = 650;
 
 interface Drag { id: CrewId; last: Pt; pointerId: number }
 
+const COACH = [
+  { t: 'Read the guards', b: 'The amber arrow next to each guard shows where it steps next turn. Scrub the timeline and they move with it.' },
+  { t: 'Tap a guard', b: 'You get its whole route, numbered by the turn it gets to each tile. Time your crew around those numbers.' },
+  { t: 'Use your gear', b: 'Tap a gear icon, then a glowing target. Using gear takes one turn in that crew member\'s timeline.' },
+];
+
+function Coach({ onDone, hasKit }: { onDone: () => void; hasKit: boolean }) {
+  const steps = hasKit ? COACH : COACH.slice(0, 2);
+  const [i, setI] = useState(0);
+  const s = steps[i];
+  return (
+    <div className="coach" role="dialog" aria-label="How to read the board">
+      <div className="coach__card" key={i}>
+        <div className="coach__dots">{steps.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</div>
+        <h3>{s.t}</h3>
+        <p>{s.b}</p>
+        <div className="coach__row">
+          <button className="linkbtn" onClick={onDone}>Skip</button>
+          <button className="coach__next" onClick={() => (i + 1 < steps.length ? setI(i + 1) : onDone())}>{i + 1 < steps.length ? 'Next' : 'Got it'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Plan() {
   const level = useLevel();
   const draft = useDraft();
@@ -30,6 +55,9 @@ export function Plan() {
   const contract = useStore((s) => s.contract);
   const { kit, extra } = useJobKit(level);
   const [aim, setAim] = useState<GearId | null>(null);
+  const [focusGuard, setFocusGuard] = useState<number | null>(null);
+  const coachSeen = useStore((s) => !!s.seen.planCoach);
+  const markSeen = useStore((s) => s.markSeen);
   const crew = draft.crew;
   const plans = draft.plans;
   const [sel, setSel] = useState<CrewId>(crew[0]);
@@ -205,6 +233,14 @@ export function Plan() {
       else { setAim(null); setToast('Aim cancelled'); }
       return;
     }
+    const gi = level.guards.findIndex((g, i) => eq(guardPos(g, frame.state.guards[i].idx), p));
+    if (gi >= 0) {
+      haptic(6);
+      setFocusGuard((f) => (f === gi ? null : gi));
+      if (focusGuard !== gi) setToast('Guard route: numbers are the turns it gets there');
+      return;
+    }
+    if (focusGuard != null) setFocusGuard(null);
     const { pts, crates } = pathOf(sel, plansRef.current);
     const end = pts[pts.length - 1];
     if (crates.some((c) => eq(c, p))) {
@@ -267,6 +303,7 @@ export function Plan() {
 
   return (
     <div className="screen plan">
+      {!coachSeen && <Coach hasKit={gearIds.length > 0} onDone={() => { haptic(8); markSeen('planCoach'); }} />}
       <TopBar title={level.name} right={<button className="legend-btn" onClick={() => setLegend(true)} aria-label="What's on the map">?</button>} />
       <Steps at={2} />
 
@@ -274,7 +311,7 @@ export function Plan() {
         <BoardFrame onZoom={setZoom}>
           {(v) => (
             <BoardStage mode="plan" className={v.zoom > 1 ? 'flat' : ''}>
-              <Board level={level} crew={crew} state={frame.state} mode="plan" selected={sel} paths={paths} interactive grab={aim ? undefined : grab} tip={tip} showCones={v.cones} showPatrols={v.patrols} targets={targets} aim={aim} gearMarks={gearMarks} />
+              <Board level={level} crew={crew} state={frame.state} mode="plan" selected={sel} paths={paths} interactive grab={aim ? undefined : grab} tip={tip} showCones={v.cones} showPatrols={v.patrols} targets={targets} aim={aim} gearMarks={gearMarks} focusGuard={focusGuard} />
             </BoardStage>
           )}
         </BoardFrame>
