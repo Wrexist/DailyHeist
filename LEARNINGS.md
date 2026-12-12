@@ -1,0 +1,20 @@
+# LEARNINGS
+
+- A 9x12 map with the vault in the farthest room gave 28 to 35 turn solutions. Putting the vault about 8 steps from the entry and the exit 2 to 5 steps past the vault gives par 10 to 17, which fits a phone timeline.
+- Rejecting levels where the guard-blind route is already safe keeps every day a real puzzle. About 30% of candidates fail that check.
+- A CSS animation on an SVG `<g>` that has a `transform` attribute throws away the attribute and draws the element at 0,0. Animate an inner group instead.
+- The planning preview runs the simulator with detection off, so it never leaks whether a plan gets spotted. Players read the guard cones themselves.
+- Crew portraits were cropped from the GPT crew screen and remapped to a single duotone LUT so selected and dimmed cards match.
+- Pointer drag on a CSS 3D-tilted SVG: `document.elementFromPoint` on invisible `data-tile` rects maps the finger to the right tile through the transform, so no matrix math is needed.
+- Solver and simulator must agree on every pickup rule. The ledger first filled the crew's hands and broke a solver-validated route; it is now a pocket item.
+- Laser emitters must sit on wall tiles that frame the doorway. Check both perpendicular neighbours, or a beam can end on a floor tile.
+- A long target name on the share card collided with the domain. Fit text to the space you have with measureText.
+- Realistic props are cheapest as offline renders: a heightfield per prop, normals from the gradient, Blinn-Phong plus blurred-height AO and a soft offset shadow. Bump noise must be blurred or high-specular materials look grainy.
+- An SVG pattern defined in one global hidden <svg> works for every board, so textures load once.
+- A zoomable map needs a fixed box: measure the unzoomed height and keep it while zoomed, or the page grows.
+
+## Dec 12 2026 (v0.4)
+- Gear targeting must come from the simulator's own rules. `gearTargets` in sim.ts mirrors `useGear`, and a test fires every offered target to prove none fizzle. Change one, change both.
+- Targets are computed from the state before the gear turn (guards stand where they were before stepping). That is the frame at the crew member's plan length.
+- Contract levels use the key `contract-N-tT` everywhere (level.dateKey, store.contract, draft key `c:` prefix), so useLevel can rebuild them from the key alone.
+- Leaving to a main tab clears `contract` in `go()`, so Home never shows a contract level by mistake.
