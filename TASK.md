@@ -24,8 +24,7 @@
 - 24 tests passing, including a check that every target the UI offers is accepted by the simulator. Playwright career flow passes with no console errors.
 
 ## Needs Isac
-- Create an empty GitHub repo for this project so daily runs can commit and push (suggested: Wrexist/DailyHeist, private).
-- Approve the daily scheduled run.
+- Nothing right now. Repo is Wrexist/dailyheist; the daily scheduled run starts 2026-12-13 at 03:23 Stockholm on Sonnet 5.5.
 
 ## Jury queue
 1. Balance pass on career prices and payouts after a few real sessions (watch how fast the wallet grows)
