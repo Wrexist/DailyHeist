@@ -9,6 +9,8 @@ import { haptic, st, useNow } from '../motion';
 import { Ico } from '../components/Sprites';
 import { useDraft, useLevel } from '../useGame';
 import { CashChip } from './Career';
+import { SideJobs } from '../components/SideJobs';
+import { streakThrough } from '../../game/side';
 
 export function Home() {
   const k = todayKey();
@@ -79,6 +81,7 @@ export function Home() {
       </TiltCard>
 
       <div className="rise" style={st(2)}><Btn onClick={onCta}>{cta}</Btn></div>
+      <SideJobs className="rise" dateKey={k} done={today ? (career.sideDone?.[k]?.ids ?? []) : null} streak={today ? streak : streakThrough(Object.keys(history), k)} paid={career.sideDone?.[k]?.paid} />
       <p className="countdown rise" style={st(3)}>Next job in <span className="mono">{fmtCountdown(msToMidnight(now))}</span></p>
 
       <div className="statrow rise" style={st(4)}>

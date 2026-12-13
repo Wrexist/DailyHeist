@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CrewId, GearId, Kit, Outcome, SimResult } from './game/types';
-import { DAILY_D, buy as buyItem, newCareer, refillOffers, settleContract, settleDaily, toggleLoadout as toggleKit, type Career, type Purchase, type RunGrade } from './game/career';
-import { tierFor } from './game/level';
+import { DAILY_D, buy as buyItem, newCareer, refillOffers, settleContract, settleDaily, settleSide, toggleLoadout as toggleKit, type Career, type Purchase, type RunGrade } from './game/career';
+import { levelFor, tierFor } from './game/level';
+import { judgeSide, streakThrough, type SideResult } from './game/side';
 import type { Plans } from './game/sim';
 import { dateKeyOf, parseKey, todayKey } from './game/daily';
 
@@ -25,7 +26,7 @@ export interface RunRecord {
   extra?: number;
 }
 
-export interface Settle { paid: number; repGain: number; levelUp: boolean; mode: 'daily' | 'career'; skillFrom: number; skillTo: number }
+export interface Settle { paid: number; repGain: number; levelUp: boolean; mode: 'daily' | 'career'; skillFrom: number; skillTo: number; side?: SideResult }
 
 export function gradeOf(r: RunRecord): RunGrade {
   if (r.outcome === 'busted') return 'busted';
@@ -129,7 +130,11 @@ export const useStore = create<Store>()(
         } else if (st.practice) set({ practiceRun: r, lastRun: r, lastSettle: null });
         else {
           const res = settleDaily(st.career, r.dateKey, r.take, grade, tierFor(r.dateKey), spare);
-          set((s) => ({ history: { ...s.history, [r.dateKey]: r }, lastRun: r, career: res.career, lastSettle: { paid: res.paid, repGain: res.repGain, levelUp: res.levelUp, mode: 'daily', skillFrom: res.skillFrom, skillTo: res.skillTo } }));
+          // Side jobs pay once per date, with the first daily run only.
+          const first = st.career.dailyPaid[r.dateKey] === undefined;
+          const side = first ? judgeSide(r.dateKey, r, levelFor(r.dateKey, r.number), streakThrough(Object.keys(st.history), r.dateKey)) : undefined;
+          const career = side ? settleSide(res.career, r.dateKey, side) : res.career;
+          set((s) => ({ history: { ...s.history, [r.dateKey]: r }, lastRun: r, career, lastSettle: { paid: res.paid, repGain: res.repGain, levelUp: res.levelUp, mode: 'daily', skillFrom: res.skillFrom, skillTo: res.skillTo, side } }));
         }
       },
       showRun: (r) => set({ lastRun: r, lastSettle: null }),

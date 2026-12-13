@@ -29,3 +29,9 @@ Append-only facts, each dated and sourced. Roll older entries into a summary lin
 - Spirited Thief (PC Gamer review) shows each guard's next step and facing; reviewers credit that readability for making a turn-based sneaker feel fair. Supports showing next-step arrows.
 - Daily-format puzzles keep gaining ground in 2026 (Candy Crush Crushable on Yahoo Games, LinkedIn Wend). One shared puzzle a day is a recognized format.
 - Calibration: v0.4 predicted "gear makes planning feel richer without making dailies harder". No player data yet; recheck when Isac reports. No weight change.
+
+## 2026-12-13
+- NYT's Jonathan Knight: score sharing now happens mostly in group chats and "private micro-networks"; tens of millions still play Wordle weekly. Arkadium: gameplay is about half the offering, meta systems the rest. (GamesBeat Next 2026 recap, 2026-11-12) https://gamesbeat.com/for-daily-casual-games-community-is-just-as-important-as-gameplay-gamesbeat-next-2026/
+- A daily puzzle's retention tactics: streak counter hidden at zero, streak-at-risk nudge, one shared daily with no account. Sponsored post, no figures. (PeerPush, 2026-09-07) https://peerpush.com/blog/how-we-fixed-a-one-and-done-problem-on-a-daily-puzzle-game
+- Thief: Reign of Ash (turn-based stealth deckbuilder) announced for PC, summer 2027. (Game Informer, 2026-12-03) https://gameinformer.com/preview/2026/12/03/thief-returns-as-a-turn-based-stealth-rogue-game
+- Calibration: v0.5 predicted fewer busted first runs from guard readability. No player data yet; no weight change.

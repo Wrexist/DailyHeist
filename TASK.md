@@ -33,14 +33,18 @@
 - Dailies stay the same for everyone (weekday tiers). A pinned test checks 4 past dates never change. Old saves migrate (rating starts from contracts done).
 - 31 tests passing; Playwright run covers migration, the warm-up job and the new offers.
 
+## Done (v0.7 "Side jobs", Dec 13 2026, daily run)
+- Three daily side goals (3 of Ghost, Quick hands, Greedy, Light crew, same for everyone per date) pay safehouse cash with the first daily run. Streak multiplier x1.0 to x2.0 (+0.1 per day), clean-sweep bonus. Side jobs card on Home and Result. `src/game/side.ts`; saves migrate (`career.sideDone`).
+- 36 tests passing; Playwright at 390x844 checked Home before/after and Result.
+
 ## Needs Isac
 - Nothing right now. Repo is Wrexist/dailyheist; the daily scheduled run starts 2026-12-13 at 03:23 Stockholm on Sonnet 5.5.
 
 ## Jury queue
-1. Daily side jobs (3 small daily goals that pay safehouse cash)
-2. Balance pass on career prices and payouts once Isac has played a few contracts
-3. Rivals (challenge link with friend's medal)
-4. K9 night (daily twist system, first twist K9)
+1. Timing intel
+2. Rivals (challenge link with friend's medal)
+3. K9 night (daily twist system)
+4. Balance pass on career prices and payouts once Isac has played a few contracts
 
 ## Now: week 1, ship the probe
 1. Play 5 or more dailies yourself on a phone. Note anything confusing in LEARNINGS.md.

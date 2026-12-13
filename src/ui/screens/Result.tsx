@@ -14,6 +14,8 @@ import { Ico } from '../components/Sprites';
 import { TiltCard } from '../components/Chrome';
 import { repLevel, skillName } from '../../game/career';
 import { PROP } from '../assets';
+import { SideJobs } from '../components/SideJobs';
+import { streakThrough } from '../../game/side';
 
 export function Result() {
   const run = useStore((s) => s.lastRun);
@@ -83,6 +85,8 @@ export function Result() {
           <span className="chev">›</span>
         </TiltCard>
       )}
+
+      {settle?.side && <SideJobs className="rise" dateKey={run.dateKey} done={settle.side.done} streak={streakThrough(Object.keys(history), run.dateKey)} paid={settle.side.paid} />}
 
       {settle && Math.round(settle.skillTo * 10) !== Math.round(settle.skillFrom * 10) && (
         <div className={`adapt rise ${settle.skillTo > settle.skillFrom ? 'adapt--up' : 'adapt--down'}`} style={st(5)}>

@@ -1,9 +1,23 @@
 {
   "weights": {
-    "design": 1.3, "puzzle": 1.2, "ux": 1.2, "art": 1.0, "feel": 0.9, "retention": 1.1,
-    "viral": 1.1, "eng": 1.2, "qa": 0.8, "player": 1.2, "legal": 0.7, "producer": 1.0
+    "design": 1.3,
+    "puzzle": 1.2,
+    "ux": 1.2,
+    "art": 1.0,
+    "feel": 0.9,
+    "retention": 1.1,
+    "viral": 1.1,
+    "eng": 1.2,
+    "qa": 0.8,
+    "player": 1.2,
+    "legal": 0.7,
+    "producer": 1.0
   },
   "history": [
-    { "date": "2026-12-11", "change": "initial weights", "why": "Seeded from the v0.1 build and the GTA 6 jury report" }
+    {
+      "date": "2026-12-11",
+      "change": "initial weights",
+      "why": "Seeded from the v0.1 build and the GTA 6 jury report"
+    }
   ]
 }

@@ -23,3 +23,8 @@
 - Adaptive difficulty only touches career jobs. The daily is the shared puzzle, so it stays the same for everyone; a player's daily result still nudges their rating (half weight).
 - The generator's spec path is opt-in: with no spec it makes exactly the same rng calls as before. `past dailies are pinned` proves it with hashes of 4 dates.
 - Offer difficulties centre on round(skill) clamped to 1..9 so there are always three distinct steps.
+
+## Dec 13 2026 (v0.7)
+- Side jobs are judged only from the saved run (outcome, take, turns, crew, plans) plus the level, so they can be re-judged later and never touch the generator or past levels.
+- Pay once per date by gating on `dailyPaid[date]` being unset when the daily is saved; practice runs never reach that branch.
+- Artifact publish is refused until the live version has been read; compare it with a build of HEAD to confirm nothing else was merged in.

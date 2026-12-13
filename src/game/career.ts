@@ -20,6 +20,8 @@ export interface Career {
   fails: Record<number, number>;
   /** Last few results for the "how it's going" line: + up, - down. */
   trend: number[];
+  /** Side jobs paid per daily date: which goals were met and the cash. */
+  sideDone: Record<string, { ids: string[]; paid: number }>;
 }
 
 export type RunGrade = 'gold' | 'silver' | 'bronze' | 'empty' | 'busted';
@@ -89,7 +91,7 @@ export function offerTiers(rep: number): Tier[] {
 }
 
 export function newCareer(): Career {
-  const c: Career = { cash: 25_000, rep: 0, next: 1, offers: [], done: 0, gear: { smoke: 1 }, loadout: ['smoke'], upgrades: { fence: 0, workshop: 0, driver: 0 }, dailyPaid: {}, skill: 0, fails: {}, trend: [] };
+  const c: Career = { cash: 25_000, rep: 0, next: 1, offers: [], done: 0, gear: { smoke: 1 }, loadout: ['smoke'], upgrades: { fence: 0, workshop: 0, driver: 0 }, dailyPaid: {}, skill: 0, fails: {}, trend: [], sideDone: {} };
   return refillOffers(c);
 }
 
@@ -201,3 +203,9 @@ export function toggleLoadout(c: Career, g: GearId): Career {
 }
 
 export const ALL_GEAR = GEAR.map((g) => g.id);
+
+/** Pay the day's side jobs into the wallet, once per date. */
+export function settleSide(c: Career, dateKey: string, side: { done: string[]; paid: number }): Career {
+  if (c.sideDone?.[dateKey]) return c;
+  return { ...c, cash: c.cash + side.paid, sideDone: { ...(c.sideDone ?? {}), [dateKey]: { ids: side.done, paid: side.paid } } };
+}

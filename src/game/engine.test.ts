@@ -404,3 +404,64 @@ describe('adaptive difficulty', async () => {
     expect(C.nextSkill(0, 0, 'gold', 3)).toBeGreaterThan(0.5);
   });
 });
+
+import * as S from './side';
+import * as K from './career';
+
+describe('side jobs', () => {
+  const L = levelFor('2026-12-13', heistNumber('2026-12-13'));
+  const base: S.SideRun = { outcome: 'clean', take: 0, turnsUsed: 8, budget: 12, crew: ['vic', 'nix', 'dolores'], plans: { vic: [{ x: 1, y: 1 }] as never, nix: [{ x: 1, y: 1 }] as never, dolores: [{ x: 1, y: 1 }] as never } };
+
+  it('picks the same three distinct goals for a date and varies across dates', () => {
+    const a = S.sideJobsFor('2026-12-13').map((j) => j.id);
+    expect(a).toEqual(S.sideJobsFor('2026-12-13').map((j) => j.id));
+    expect(new Set(a).size).toBe(3);
+    const seen = new Set(days.map((d) => S.sideJobsFor(d).map((j) => j.id).join()));
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('streak counts consecutive days through the date and resets on a gap', () => {
+    expect(S.streakThrough([], '2026-12-13')).toBe(1);
+    expect(S.streakThrough(['2026-12-12', '2026-12-11'], '2026-12-13')).toBe(3);
+    expect(S.streakThrough(['2026-12-11'], '2026-12-13')).toBe(1);
+    expect(S.streakMult(1)).toBe(1);
+    expect(S.streakMult(4)).toBeCloseTo(1.3);
+    expect(S.streakMult(40)).toBe(2);
+  });
+
+  it('judges each goal from the run, and a bust pays nothing', () => {
+    const rich = { ...base, take: 1e9 };
+    const ids = (r: S.SideRun) => S.SIDE_POOL.filter((g) => g.check(r, L)).map((g) => g.id).sort();
+    expect(ids(rich)).toEqual(['fast', 'ghost', 'greedy']);
+    expect(ids({ ...rich, outcome: 'hot' })).not.toContain('ghost');
+    expect(ids({ ...rich, turnsUsed: 11 })).not.toContain('fast');
+    expect(ids({ ...rich, plans: { vic: [{ x: 1, y: 1 }] as never, nix: [{ x: 1, y: 1 }] as never } })).toContain('duo');
+    expect(ids(rich)).not.toContain('duo');
+    expect(ids({ ...base, outcome: 'busted', take: 0 })).toEqual([]);
+  });
+
+  it('pays once per date with the streak multiplier and a clean-sweep bonus', () => {
+    const jobs = S.sideJobsFor('2026-12-13');
+    // A run that meets every goal in the pool.
+    const perfect: S.SideRun = { ...base, take: 1e9, plans: { vic: [{ x: 1, y: 1 }] as never } };
+    const r1 = S.judgeSide('2026-12-13', perfect, L, 1);
+    expect(r1.done.length).toBe(3);
+    expect(r1.paid).toBe(3 * S.SIDE_BASE + S.SIDE_ALL_BONUS);
+    expect(r1.all).toBe(true);
+    expect(S.judgeSide('2026-12-13', perfect, L, 6).paid).toBe(Math.round(((3 * S.SIDE_BASE + S.SIDE_ALL_BONUS) * 1.5) / 500) * 500);
+    expect(jobs.length).toBe(3);
+    let c = K.newCareer();
+    const cash = c.cash;
+    c = K.settleSide(c, '2026-12-13', r1);
+    expect(c.cash).toBe(cash + r1.paid);
+    const again = K.settleSide(c, '2026-12-13', r1);
+    expect(again.cash).toBe(c.cash);
+  });
+
+  it('old saves without sideDone still work', () => {
+    const old = { ...K.newCareer() } as Partial<K.Career>;
+    delete old.sideDone;
+    const out = K.settleSide(old as K.Career, '2026-12-13', { done: ['ghost'], paid: 6000 });
+    expect(out.sideDone['2026-12-13'].paid).toBe(6000);
+  });
+});
