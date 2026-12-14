@@ -37,11 +37,14 @@
 - Three daily side goals (3 of Ghost, Quick hands, Greedy, Light crew, same for everyone per date) pay safehouse cash with the first daily run. Streak multiplier x1.0 to x2.0 (+0.1 per day), clean-sweep bonus. Side jobs card on Home and Result. `src/game/side.ts`; saves migrate (`career.sideDone`).
 - 36 tests passing; Playwright at 390x844 checked Home before/after and Result.
 
+## Done (v0.8 "Timing pips", Dec 14 2026, daily run)
+- Each turn slot in Plan shows live laser bars and a camera-swing mark on laser/camera days. `src/game/timing.ts`; test checks it against the simulator. 37 tests passing; Playwright at 390x844 on a Friday.
+
 ## Needs Isac
 - Nothing right now. Repo is Wrexist/dailyheist; the daily scheduled run starts 2026-12-13 at 03:23 Stockholm on Sonnet 5.5.
 
 ## Jury queue
-1. Timing intel
+1. Bust replay focus (pause on the spotting guard, cone lit)
 2. Rivals (challenge link with friend's medal)
 3. K9 night (daily twist system)
 4. Balance pass on career prices and payouts once Isac has played a few contracts

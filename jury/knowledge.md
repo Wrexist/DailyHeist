@@ -35,3 +35,7 @@ Append-only facts, each dated and sourced. Roll older entries into a summary lin
 - A daily puzzle's retention tactics: streak counter hidden at zero, streak-at-risk nudge, one shared daily with no account. Sponsored post, no figures. (PeerPush, 2026-09-07) https://peerpush.com/blog/how-we-fixed-a-one-and-done-problem-on-a-daily-puzzle-game
 - Thief: Reign of Ash (turn-based stealth deckbuilder) announced for PC, summer 2027. (Game Informer, 2026-12-03) https://gameinformer.com/preview/2026/12/03/thief-returns-as-a-turn-based-stealth-rogue-game
 - Calibration: v0.5 predicted fewer busted first runs from guard readability. No player data yet; no weight change.
+
+## 2026-12-14
+- NYT Games added year-in-review and stats features to its dailies (Engadget, Digital Trends). Recap and stats are a recognized retention surface.
+- Calibration: v0.7 predicted more next-day returns from side jobs. No player data yet; no weight change.

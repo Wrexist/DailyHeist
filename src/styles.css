@@ -863,3 +863,11 @@ h1, h2, h3, p { margin: 0; }
 .side--all { border-color: rgba(255,77,126,.5); }
 .side__foot { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .side__tick { transition: none; } }
+
+/* Security timing pips along the bottom of each turn slot */
+.timeline.has-sec .slot { height: 48px; }
+.timeline.has-sec .slot__a { padding-top: 0; margin-top: -6px; }
+.slot__sec { position: absolute; bottom: 3px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 3px; pointer-events: none; }
+.slot__sec i { width: 4px; height: 8px; border-radius: 1.5px; border: 1px solid rgba(245,181,74,.45); }
+.slot__sec i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 6px rgba(245,181,74,.8); }
+.slot__sec b { font-size: 9px; line-height: 1; color: var(--amber); font-weight: 700; }

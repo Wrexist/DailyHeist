@@ -4,6 +4,8 @@ import { simulate, budgetFor, initialState, step } from './sim';
 import { solveSingle } from './solver';
 import { dateKeyOf, heistNumber } from './daily';
 import { eq, guardPos } from './geometry';
+import { securityTimeline, describeSecurity } from './timing';
+import { watchedTiles } from './sim';
 
 const days = Array.from({ length: 120 }, (_, i) => dateKeyOf(new Date(2026, 10, 28 + i)));
 
@@ -463,5 +465,28 @@ describe('side jobs', () => {
     delete old.sideDone;
     const out = K.settleSide(old as K.Career, '2026-12-13', { done: ['ghost'], paid: 6000 });
     expect(out.sideDone['2026-12-13'].paid).toBe(6000);
+  });
+});
+
+describe('security timing strip', () => {
+  it('matches what the simulator watches on every turn', () => {
+    let lasers = 0, cams = 0;
+    for (let d = 0; d < 21; d++) {
+      const key = dateKeyOf(new Date(2026, 11, 1 + d));
+      const L = levelFor(key, heistNumber(key));
+      const crew = ['nix', 'dolores', 'ray'] as const;
+      let s = initialState(L, [...crew]);
+      const line = securityTimeline(L, 12);
+      for (let t = 1; t <= 12; t++) {
+        s = step(L, [...crew], s, crew.map(() => 'WAIT' as const), true).state;
+        const w = watchedTiles(L, s, [...crew]);
+        w.lasers.forEach((x, i) => expect(x.on).toBe(line[t - 1].lasers[i]));
+        w.cameras.forEach((c, i) => expect(c.dir).toBe(line[t - 1].cams[i]));
+      }
+      lasers += L.lasers.length; cams += L.cameras.length;
+      expect(describeSecurity(line[0])).toContain('Turn 1');
+    }
+    expect(lasers).toBeGreaterThan(0);
+    expect(cams).toBeGreaterThan(0);
   });
 });

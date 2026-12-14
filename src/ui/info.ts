@@ -26,9 +26,9 @@ export function describeTile(level: Level, p: Pt): { icon: string; text: string 
 export function legendFor(level: Level): LegendItem[] {
   const items: LegendItem[] = [
     { icon: 'o-guard', title: 'Guard', text: `Walks a fixed loop and sees ${GUARD_RANGE} tiles ahead. Being seen means you're busted.` },
-    { icon: 'o-camera', title: 'Camera', text: 'Watches a cone from a room corner. Being seen adds 1 heat; 3 heat sets off the alarm. Some sweep every 2 turns.' },
+    { icon: 'o-camera', title: 'Camera', text: 'Watches a cone from a room corner. Being seen adds 1 heat; 3 heat sets off the alarm. Some sweep every 2 turns; a ↻ in a turn slot marks the swing.' },
   ];
-  if (level.lasers.length) items.push({ icon: 'i-laser', title: 'Laser gate', text: 'Blinks on and off on a fixed cycle. Standing in a live beam trips the alarm. Nix can cut it.' });
+  if (level.lasers.length) items.push({ icon: 'i-laser', title: 'Laser gate', text: 'Blinks on and off on a fixed cycle. Standing in a live beam trips the alarm. Nix can cut it. Amber bars in the top corner of each turn slot show when it is live.' });
   items.push(
     { icon: 'o-guard', title: 'Guard next step', text: 'The small amber arrow is where each guard steps next turn. Tap a guard while planning to see its whole route, numbered by turn.' },
     { icon: 'g-smoke', title: 'Smoke', text: 'A cloud covers 3x3 tiles for a few turns. Guards and cameras cannot see through it.' },

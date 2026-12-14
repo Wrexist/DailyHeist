@@ -28,3 +28,7 @@
 - Side jobs are judged only from the saved run (outcome, take, turns, crew, plans) plus the level, so they can be re-judged later and never touch the generator or past levels.
 - Pay once per date by gating on `dailyPaid[date]` being unset when the daily is saved; practice runs never reach that branch.
 - Artifact publish is refused until the live version has been read; compare it with a build of HEAD to confirm nothing else was merged in.
+
+## Dec 14 2026 (v0.8)
+- Extra rows in the plan sheet push Run off a 844 px screen (only ~27 px spare). Put new per-turn info inside the existing slots instead of adding a row.
+- Timing is a pure function of level and turn (lasers, cameras ignore the crew), so the UI helper can be tested against watchedTiles.

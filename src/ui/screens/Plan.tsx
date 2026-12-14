@@ -15,6 +15,7 @@ import { haptic, st } from '../motion';
 import { TOKEN, useDraft, useJobKit, useLevel } from '../useGame';
 import { legendFor } from '../info';
 import { medalFor } from '../../game/medal';
+import { describeSecurity, securityTimeline } from '../../game/timing';
 
 const HOLD_MS = 650;
 
@@ -114,6 +115,9 @@ export function Plan() {
 
   const frame = preview.frames[Math.min(viewTurn, preview.frames.length - 1)];
   const grab = useMemo(() => new Set(crew.map((id) => key(paths[id]?.[paths[id]!.length - 1] ?? level.entry))), [crew, paths, level]);
+
+  const secure = useMemo(() => securityTimeline(level, budget), [level, budget]);
+  const hasTimed = level.lasers.length + level.cameras.length > 0;
 
   const gearIds = Object.keys(kit) as GearId[];
   const usedOf = (g: GearId) => crew.reduce((n, id) => n + (plans[id] ?? []).filter((a) => parseUse(a)?.gear === g).length, 0);
@@ -348,13 +352,19 @@ export function Plan() {
             })}
           </div>
         )}
-        <div className="timeline" style={{ ['--n' as string]: budget }}>
+        <div className={`timeline ${hasTimed ? 'has-sec' : ''}`} style={{ ['--n' as string]: budget }}>
           {Array.from({ length: budget }, (_, i) => {
             const a = selPlan[i];
             return (
               <button key={i} className={`slot ${a ? 'is-filled' : ''} ${a === 'WAIT' ? 'is-wait' : ''} ${a && parseUse(a) ? 'is-gear' : ''} ${viewTurn === i + 1 ? 'is-view' : ''}`} style={st(i)}
                 onClick={() => { haptic(4); setPreviewing(false); setView(i + 1 === viewTurn && view !== null ? null : i + 1); }}>
                 <span className="slot__n">{i + 1}</span>
+                {hasTimed && (
+                  <span className="slot__sec" aria-label={describeSecurity(secure[i])}>
+                    {secure[i].lasers.map((on, k) => <i key={k} className={on ? 'on' : ''} />)}
+                    {secure[i].swing && <b>↻</b>}
+                  </span>
+                )}
                 <span className="slot__a">{a ? (parseUse(a) ? <img src={GEAR_ICON[parseUse(a)!.gear]} alt="" /> : a === 'WAIT' ? '⏸' : dirArrow[a]) : ''}</span>
               </button>
             );
