@@ -39,3 +39,7 @@ Append-only facts, each dated and sourced. Roll older entries into a summary lin
 ## 2026-12-14
 - NYT Games added year-in-review and stats features to its dailies (Engadget, Digital Trends). Recap and stats are a recognized retention surface.
 - Calibration: v0.7 predicted more next-day returns from side jobs. No player data yet; no weight change.
+
+## 2026-12-15
+- A competitor titled "Tiptoe: Daily Heist Puzzle" is listed on Playgama; Thinky Games announced "Thinky Dailies" (rules change daily). Titles only, nothing verified. https://playgama.com/game/tiptoe-daily-heist-puzzle
+- Calibration: v0.8 predicted fewer busts on laser and camera days. No player data yet; no weight change.

@@ -32,3 +32,8 @@
 ## Dec 14 2026 (v0.8)
 - Extra rows in the plan sheet push Run off a 844 px screen (only ~27 px spare). Put new per-turn info inside the existing slots instead of adding a row.
 - Timing is a pure function of level and turn (lasers, cameras ignore the crew), so the UI helper can be tested against watchedTiles.
+
+## Dec 15 2026 (v0.9)
+- To explain a bust, re-simulate: the busting frame's state gives the guard (watchedTiles on that frame), and inserting one WAIT at each index finds the smallest plan change that survives that turn.
+- A card that adds height to Replay pushes the controls off an 844 px screen; reuse the toast zone instead of adding a row.
+- In dev, `await import('/src/store.ts')` inside page.evaluate lets Playwright set app state directly (for example a busted lastRun) without scripting drags.

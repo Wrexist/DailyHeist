@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../store';
 import { simulate } from '../../game/sim';
+import { bustReport } from '../../game/bust';
 import type { GameEvent } from '../../game/types';
 import { Board, BoardStage } from '../components/Board';
 import { BoardFrame } from '../components/Frame';
@@ -17,6 +18,7 @@ export function Replay() {
   const go = useStore((s) => s.go);
   const level = useLevel(run?.dateKey);
   const sim = useMemo(() => (run ? simulate(level, run.crew, run.plans, { kit: run.kit, extraTurns: run.extra }) : null), [level, run]);
+  const report = useMemo(() => (run ? bustReport(level, run.crew, run.plans, { kit: run.kit, extraTurns: run.extra }) : null), [level, run]);
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [fast, setFast] = useState(false);
@@ -43,7 +45,12 @@ export function Replay() {
       <TopBar title={<span className="mono">Turn {i} / {last}</span>} onBack={() => go('result', { replace: true })} />
       <div className="progress"><i style={{ transform: `scaleX(${last ? i / last : 1})` }} /></div>
       <div className="replay__toastzone">
-        {ev && IMPORTANT.includes(ev.type) && (
+        {busted && report ? (
+          <div className="card bustcard rise" role="status">
+            <b>{report.headline}</b>
+            {report.fix && <span>{report.fix}</span>}
+          </div>
+        ) : ev && IMPORTANT.includes(ev.type) && (
           <div key={`${i}-${ev.type}`} className={`toast ${bad ? 'toast--bad' : 'toast--good'} ${ev.gear ? 'toast--gear' : ''}`}>{ev.gear ? <img src={GEAR_ICON[ev.gear]} alt="" /> : <i />}{ev.text}</div>
         )}
       </div>
@@ -51,7 +58,7 @@ export function Replay() {
         <BoardFrame>
           {(v) => (
             <BoardStage mode="replay" className={`${busted ? 'shake-hard' : ''} ${v.zoom > 1 ? 'flat' : ''}`}>
-              <Board level={level} crew={run.crew} state={frame.state} mode="replay" showPatrols={v.patrols} showCones={v.cones} highlight={spot} />
+              <Board level={level} crew={run.crew} state={frame.state} mode="replay" showPatrols={v.patrols} showCones={v.cones} highlight={spot} spotGuard={busted && report?.kind === 'guard' ? report.guard : null} />
             </BoardStage>
           )}
         </BoardFrame>

@@ -6,6 +6,9 @@ import { dateKeyOf, heistNumber } from './daily';
 import { eq, guardPos } from './geometry';
 import { securityTimeline, describeSecurity } from './timing';
 import { watchedTiles } from './sim';
+import { bustReport } from './bust';
+import type { Action, CrewId } from './types';
+import type { Plans } from './sim';
 
 const days = Array.from({ length: 120 }, (_, i) => dateKeyOf(new Date(2026, 10, 28 + i)));
 
@@ -488,5 +491,54 @@ describe('security timing strip', () => {
     }
     expect(lasers).toBeGreaterThan(0);
     expect(cams).toBeGreaterThan(0);
+  });
+});
+
+describe('bust report', () => {
+  const crew: CrewId[] = ['nix', 'dolores', 'ray'];
+  const dirs: Action[] = ['N', 'E', 'S', 'W', 'WAIT'];
+  function randomPlans(seed: number, len: number): Plans {
+    let x = seed * 2654435761 % 4294967296;
+    const next = () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; };
+    const plans: Plans = {};
+    for (const id of crew) plans[id] = Array.from({ length: len }, () => dirs[Math.floor(next() * dirs.length)]);
+    return plans;
+  }
+
+  it('explains every bust consistently with the simulator, and its fix really works', () => {
+    let busts = 0, guardBusts = 0, fixes = 0;
+    for (const d of days.slice(0, 40)) {
+      const L = levelFor(d, heistNumber(d));
+      for (let s = 1; s <= 6; s++) {
+        const plans = randomPlans(s * 7919 + L.par, L.turns);
+        const sim = simulate(L, crew, plans);
+        const rep = bustReport(L, crew, plans);
+        if (sim.outcome !== 'busted') { expect(rep).toBeNull(); continue; }
+        busts++;
+        expect(rep).not.toBeNull();
+        expect(rep!.turn).toBe(sim.bustedTurn);
+        if (rep!.kind === 'guard') {
+          guardBusts++;
+          expect(rep!.guard).not.toBeNull();
+          const w = watchedTiles(L, sim.frames[rep!.turn].state, crew);
+          expect(w.guards[rep!.guard!].tiles.some((t) => eq(t, rep!.at!))).toBe(true);
+        }
+        if (rep!.fixedPlans) {
+          fixes++;
+          const again = simulate(L, crew, rep!.fixedPlans);
+          expect(again.bustedTurn == null || again.bustedTurn > rep!.turn).toBe(true);
+        } else if (rep!.kind !== 'alarm') {
+          expect(rep!.fix).toContain('would not save');
+        }
+      }
+    }
+    expect(busts).toBeGreaterThan(20);
+    expect(guardBusts).toBeGreaterThan(5);
+    expect(fixes).toBeGreaterThan(0);
+  });
+
+  it('returns null for a run that is not busted', () => {
+    const L = levelFor(days[0], heistNumber(days[0]));
+    expect(bustReport(L, crew, { nix: ['WAIT'], dolores: ['WAIT'], ray: ['WAIT'] })).toBeNull();
   });
 });

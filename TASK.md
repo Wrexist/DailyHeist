@@ -40,13 +40,16 @@
 ## Done (v0.8 "Timing pips", Dec 14 2026, daily run)
 - Each turn slot in Plan shows live laser bars and a camera-swing mark on laser/camera days. `src/game/timing.ts`; test checks it against the simulator. 37 tests passing; Playwright at 390x844 on a Friday.
 
+## Done (v0.9 "Bust focus", Dec 15 2026, daily run)
+- `bustReport` explains a bust (guard N, laser or alarm, turn) and finds a one-wait fix. Replay card plus lit guard cone; Result shows it too. 39 tests passing; Playwright at 390x844.
+
 ## Needs Isac
 - Nothing right now. Repo is Wrexist/dailyheist; the daily scheduled run starts 2026-12-13 at 03:23 Stockholm on Sonnet 5.5.
 
 ## Jury queue
-1. Bust replay focus (pause on the spotting guard, cone lit)
-2. Rivals (challenge link with friend's medal)
-3. K9 night (daily twist system)
+1. Rivals (challenge link with friend's medal)
+2. K9 night (daily twist system)
+3. First night (easy first job + tutorial)
 4. Balance pass on career prices and payouts once Isac has played a few contracts
 
 ## Now: week 1, ship the probe

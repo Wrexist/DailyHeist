@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { streakOf, useStore } from '../../store';
 import { fmtCountdown, fmtMoney, fmtNum, msToMidnight } from '../../game/daily';
 import { maxTake, simulate } from '../../game/sim';
+import { bustReport } from '../../game/bust';
 import { crewDef } from '../../game/crew';
 import { Board, BoardStage } from '../components/Board';
 import { Btn } from '../components/Chrome';
@@ -32,6 +33,7 @@ export function Result() {
   const [note, setNote] = useState<string | null>(null);
   const take = useCountUp(run?.take ?? 0);
   const sim = useMemo(() => (run ? simulate(level, run.crew, run.plans, { kit: run.kit, extraTurns: run.extra }) : null), [level, run]);
+  const report = useMemo(() => (run ? bustReport(level, run.crew, run.plans, { kit: run.kit, extraTurns: run.extra }) : null), [level, run]);
   if (!run || !sim) return null;
   const busted = run.outcome === 'busted';
   const last = sim.frames[sim.frames.length - 1];
@@ -115,9 +117,10 @@ export function Result() {
       {busted && (
         <div className="card wrong rise" style={st(3)}>
           <h3>What went wrong</h3>
-          <div className="wrong__row"><IconEye className="amber" /><span>{run.bustedReason}</span></div>
+          <div className="wrong__row"><IconEye className="amber" /><span>{report?.headline ?? run.bustedReason}</span></div>
+          {report?.fix && <p className="wrong__fix">{report.fix}</p>}
           <div className="wrong__board">
-            <BoardStage mode="mini" className="flat"><Board level={level} crew={run.crew} state={last.state} mode="replay" highlight={spot} showPatrols /></BoardStage>
+            <BoardStage mode="mini" className="flat"><Board level={level} crew={run.crew} state={last.state} mode="replay" highlight={spot} spotGuard={report?.kind === 'guard' ? report.guard : null} showPatrols /></BoardStage>
           </div>
         </div>
       )}

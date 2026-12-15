@@ -30,6 +30,8 @@ interface Props {
   gearMarks?: { p: Pt; gear: GearId; from: Pt }[];
   /** Patrol inspect: show this guard's coming route numbered by turn. */
   focusGuard?: number | null;
+  /** Replay of a bust: light this guard's cone and dim the rest. */
+  spotGuard?: number | null;
   highlight?: Pt | null;
   interactive?: boolean;
   /** Tiles where a drag can start: these block native panning so the finger plans instead. */
@@ -215,7 +217,7 @@ function CrewToken({ id, pos, sel, off, scale, carrying, ledger, ghost }: { id: 
 }
 
 function BoardImpl(props: Props) {
-  const { level, crew, state, mode, selected, paths, showCones = true, showPatrols = true, pins, highlight, interactive, grab, onTile, tip, focus, className, targets, aim, gearMarks, focusGuard } = props;
+  const { level, crew, state, mode, selected, paths, showCones = true, showPatrols = true, pins, highlight, interactive, grab, onTile, tip, focus, className, targets, aim, gearMarks, focusGuard, spotGuard } = props;
   const uid = useId().replace(/:/g, '');
   const watched = useMemo(() => watchedTiles(level, state, crew), [level, state, crew]);
   const vbW = level.w * T, vbH = level.h * T;
@@ -231,10 +233,11 @@ function BoardImpl(props: Props) {
   const vo = DIRS[vanDir];
   const vanDist = T / 2 + 8 + VAN_LEN / 2;
 
-  const cone = (tiles: Pt[], from: Pt, range: number, grad: string, id: string, tint: number) => (
-    <g key={id}>
+  const cone = (tiles: Pt[], from: Pt, range: number, grad: string, id: string, tint: number, state?: 'lit' | 'dim') => (
+    <g key={id} className={state ? `cone--${state}` : undefined}>
       <clipPath id={id}>{tiles.map((t) => <rect key={key(t)} x={t.x * T - 0.5} y={t.y * T - 0.5} width={T + 1} height={T + 1} />)}</clipPath>
       <g clipPath={`url(#${id})`} className="cone-soft"><circle cx={cx(from)} cy={cy(from)} r={(range + 0.7) * T} fill={`url(#${grad})`} /></g>
+      {state === 'lit' && tiles.map((t) => <rect key={`l${key(t)}`} x={t.x * T + 1.5} y={t.y * T + 1.5} width={T - 3} height={T - 3} rx={6} className="cone-hit" />)}
       {detail && tiles.map((t) => <rect key={`s${key(t)}`} x={t.x * T + 3} y={t.y * T + 3} width={T - 6} height={T - 6} rx={5} className="search" style={{ opacity: tint }} />)}
     </g>
   );
@@ -245,7 +248,7 @@ function BoardImpl(props: Props) {
       <Interior level={level} detail={detail} />
 
       {showCones && watched.cameras.map((c, i) => c.tiles.length > 0 && cone(c.tiles, c.pos, 4, 'camGrad', `${uid}c${i}`, 0.6))}
-      {showCones && watched.guards.map((g, i) => g.tiles.length > 0 && cone(g.tiles, g.pos, 3, 'coneGrad', `${uid}g${i}`, 1))}
+      {showCones && watched.guards.map((g, i) => g.tiles.length > 0 && cone(g.tiles, g.pos, 3, 'coneGrad', `${uid}g${i}`, 1, spotGuard == null ? undefined : spotGuard === i ? 'lit' : 'dim'))}
 
       {showPatrols && detail && level.guards.map((g) => (
         <path key={g.id} d={routePath(g.route, g.route.length > 2 && manhattan(g.route[0], g.route[g.route.length - 1]) === 1 && new Set(g.route.map(key)).size === g.route.length)} className="patrol" />
